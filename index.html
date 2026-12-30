@@ -49,6 +49,7 @@
       background: #0f172a; border: 1px solid #334155; border-radius: 10px;
       padding: 12px; margin-top: 12px; white-space: pre-line; line-height: 1.65;
     }
+    .status-note { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
     @media print {
       body { background: #fff; color: #000; }
       .no-print, .topbar { display: none !important; }
@@ -139,6 +140,7 @@
       </div>
       <div class="panel">
         <div id="carSummary" style="font-weight:700; color:var(--accent);">Toyota Corolla 2015 — Essence</div>
+        <div class="status-note" id="catalogStatus">جاري تحميل catalogs/toyota.json...</div>
         <ul class="dtc-list" id="dtcList">
           <li class="dtc-item">
             <div><span class="dtc-code">P0217</span> : <span class="desc" data-code="P0217"></span></div>
@@ -150,7 +152,7 @@
           </li>
         </ul>
         <div class="row no-print">
-          <input id="manualCode" placeholder="P0171" />
+          <input id="manualCode" placeholder="P0171 أو اسم ECU / DID" />
           <button onclick="addCode()" id="b_add">زيد كود</button>
         </div>
         <div class="bot-box" id="botReply"></div>
@@ -163,12 +165,20 @@
         <button class="sec" onclick="go('home')" id="b_back4">رجوع</button>
       </div>
       <div class="panel">
-        <input id="renderUrl" placeholder="https://your-bot.onrender.com/api/diagnose" />
+        <div class="row">
+          <input id="renderUrl" placeholder="https://your-bot.onrender.com/api/diagnose" />
+          <button onclick="saveRenderUrl()" id="b_saveUrl">حفظ الرابط</button>
+        </div>
+        <div class="status-note" id="urlStatus">ملف الكتالوج المرتبط: catalogs/toyota.json</div>
       </div>
     </div>
   </div>
 
+  <script src="script.js"></script>
   <script>
+    const CATALOG_PATH = 'catalogs/toyota.json';
+    let toyotaCatalog = null;
+
     const I18N = {
       hass: {
         dir: 'rtl', lang: 'ar',
@@ -177,7 +187,10 @@
         ai: 'تقرير الذكاء و PDF', set: 'رابط Render', veh: 'معلومات الطوموبيل',
         back: 'رجوع', next: 'دوز للفحص', autoscan: 'فحص شامل للأكواد',
         res: 'الأكواد والتقرير', pdf: 'PDF للميكانيكي', analyze: 'شخّص', add: 'زيد كود',
+        saveUrl: 'حفظ الرابط', urlSaved: 'تم حفظ رابط Render محليًا.',
         ready: 'ختر كود واضغط "شخّص" باش يخرج لك التقرير للميكانيكي.',
+        catalogOk: 'تم تحميل كتالوج تويوتا (catalogs/toyota.json) بنجاح.',
+        catalogFallback: 'تعذر تحميل catalogs/toyota.json — يتم استخدام البيانات المحلية.',
         codes: {
           P0217: 'الموتور سخون ياسر — شوف المراوح والترموستات والماء',
           P0220: 'حساس الدواسة/الخانق فيه خلل'
@@ -190,13 +203,91 @@
         ai: 'Rapport IA & PDF', set: 'Lien Render', veh: 'Infos véhicule',
         back: 'Retour', next: 'Scanner', autoscan: 'Scan complet des codes',
         res: 'Codes & Rapport', pdf: 'PDF mécano', analyze: 'Analyser', add: 'Ajouter',
+        saveUrl: 'Enregistrer', urlSaved: 'Lien Render enregistré localement.',
         ready: 'Sélectionnez un code puis cliquez sur Analyser pour le rapport PDF.',
+        catalogOk: 'Catalogue Toyota (catalogs/toyota.json) chargé.',
+        catalogFallback: 'Impossible de charger catalogs/toyota.json — repli local.',
         codes: {
           P0217: 'Surchauffe moteur — vérifier ventilateurs, thermostat et liquide',
           P0220: 'Capteur position papillon / pédale B'
         }
       }
     };
+
+    function flattenCatalogItems(data) {
+      if (!data) return [];
+      const items = [];
+      if (Array.isArray(data.ecus)) {
+        for (const ecu of data.ecus) {
+          const ecuName = ecu.name || ecu.id || 'ECU';
+          if (Array.isArray(ecu.dids)) {
+            for (const d of ecu.dids) {
+              items.push({
+                code: String(d.did || d.code || d.name || '').trim(),
+                name: d.name || '',
+                description: d.description || '',
+                ecu: ecuName
+              });
+            }
+          }
+          if (Array.isArray(ecu.dtcs)) {
+            for (const c of ecu.dtcs) {
+              items.push({
+                code: String(c.code || c.did || c.name || '').trim(),
+                name: c.name || '',
+                description: c.description || '',
+                ecu: ecuName
+              });
+            }
+          }
+        }
+      }
+      return items;
+    }
+
+    async function loadToyotaCatalog() {
+      const l = langSelect.value;
+      try {
+        const res = await fetch(CATALOG_PATH);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        toyotaCatalog = await res.json();
+        catalogStatus.textContent = I18N[l].catalogOk;
+        refreshDescriptions();
+      } catch (_) {
+        catalogStatus.textContent = I18N[l].catalogFallback;
+      }
+    }
+
+    function lookupInCatalog(query) {
+      const q = query.trim().toUpperCase();
+      const items = flattenCatalogItems(toyotaCatalog);
+      return items.find(item =>
+        item.code.toUpperCase() === q ||
+        String(item.name).toUpperCase().includes(q)
+      ) || null;
+    }
+
+    function getCodeDescription(code) {
+      const l = langSelect.value;
+      const hit = lookupInCatalog(code);
+      if (hit) {
+        const parts = [hit.name, hit.description, hit.ecu ? `ECU: ${hit.ecu}` : ''].filter(Boolean);
+        return parts.join(' — ') || code;
+      }
+      return I18N[l].codes[code] || code;
+    }
+
+    function refreshDescriptions() {
+      document.querySelectorAll('.desc').forEach(el => {
+        el.textContent = getCodeDescription(el.dataset.code);
+      });
+    }
+
+    function saveRenderUrl() {
+      const l = langSelect.value;
+      localStorage.setItem('diaghass_render_url', renderUrl.value.trim());
+      urlStatus.textContent = I18N[l].urlSaved;
+    }
 
     function applyLang() {
       const l = document.getElementById('langSelect').value;
@@ -218,10 +309,9 @@
       b_next.textContent = t.next;
       b_pdf.textContent = t.pdf;
       b_add.textContent = t.add;
+      b_saveUrl.textContent = t.saveUrl;
       [b_an1, b_an2].forEach(b => b.textContent = t.analyze);
-      document.querySelectorAll('.desc').forEach(el => {
-        el.textContent = t.codes[el.dataset.code] || el.dataset.code;
-      });
+      refreshDescriptions();
       if (!botReply.textContent) botReply.textContent = t.ready;
     }
 
@@ -235,9 +325,10 @@
       const code = manualCode.value.trim().toUpperCase();
       if (!code) return;
       const l = langSelect.value;
+      const desc = getCodeDescription(code);
       const li = document.createElement('li');
       li.className = 'dtc-item';
-      li.innerHTML = `<div><span class="dtc-code">${code}</span> : <span class="desc" data-code="${code}">${code}</span></div>
+      li.innerHTML = `<div><span class="dtc-code">${code}</span> : <span class="desc" data-code="${code}">${desc}</span></div>
                       <button class="no-print" onclick="askBot('${code}')">${I18N[l].analyze}</button>`;
       dtcList.prepend(li);
       manualCode.value = '';
@@ -246,7 +337,7 @@
 
     async function askBot(code) {
       const l = langSelect.value;
-      const baseDesc = I18N[l].codes[code] || code;
+      const baseDesc = getCodeDescription(code);
       const url = renderUrl.value.trim();
       botReply.textContent = l === 'fr' ? `Analyse de ${code}...` : `جاري تشخيص ${code}...`;
 
@@ -255,10 +346,22 @@
           const r = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ lang: l, car: carSummary.textContent, code, baseDesc })
+            body: JSON.stringify({ lang: l, car: carSummary.textContent, code, baseDesc, catalog: CATALOG_PATH })
           });
           const d = await r.json();
           if (d?.reply) { botReply.textContent = d.reply; return; }
+        } catch (_) {}
+      }
+
+      if (typeof searchDTC === 'function' && toyotaCatalog) {
+        try {
+          const scriptResult = await searchDTC(code);
+          if (scriptResult && !scriptResult.includes('لم يتم العثور') && !scriptResult.includes('تعذر قراءة')) {
+            botReply.textContent = l === 'fr'
+              ? `Rapport (${carSummary.textContent}) — ${code}\n${scriptResult}`
+              : `تقرير (${carSummary.textContent}) — ${code}\n${scriptResult}`;
+            return;
+          }
         } catch (_) {}
       }
 
@@ -267,7 +370,10 @@
         : `تقرير (${carSummary.textContent}) — ${code}\n${baseDesc}\nتأكّد من القراءات الحية قبل تبديل أي قطعة.`;
     }
 
+    const savedUrl = localStorage.getItem('diaghass_render_url');
+    if (savedUrl) renderUrl.value = savedUrl;
     applyLang();
+    loadToyotaCatalog();
   </script>
 </body>
 </html>
