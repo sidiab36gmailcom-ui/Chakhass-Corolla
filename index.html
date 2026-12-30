@@ -15,12 +15,11 @@
       --muted: #9ba3b4;
       --blue: #2f81f7;
       --ok: #3fb950;
-      --warn: #d29922;
       --danger: #f85149;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; }
     body {
-      margin: 0;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
@@ -86,7 +85,7 @@
       color: var(--text);
       cursor: pointer;
       text-align: center;
-      user-select: none;
+      touch-action: manipulation;
     }
     .tile:active { transform: scale(0.97); border-color: var(--blue); }
     .tile i { font-size: 26px; }
@@ -127,12 +126,13 @@
       color: #fff;
       font-weight: 700;
       cursor: pointer;
+      touch-action: manipulation;
     }
     .btn.danger { background: var(--danger); }
     .sheet-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 100;
+      z-index: 1000;
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -163,11 +163,12 @@
       border: none;
       background: transparent;
       color: var(--text);
-      font-size: 26px;
+      font-size: 28px;
       line-height: 1;
       cursor: pointer;
+      padding: 0 6px;
     }
-    .sheet-body { padding: 14px 16px 24px; overflow-y: auto; }
+    .sheet-body { padding: 14px 16px 26px; overflow-y: auto; }
     .row-item {
       display: flex;
       justify-content: space-between;
@@ -198,64 +199,64 @@
 </head>
 <body>
   <header class="topbar">
-    <button id="refreshBtn" class="icon-btn" type="button" title="تحديث الكتالوج">
+    <h1 class="topbar-title">DiagHass OBD-II</h1>
+    <button id="refreshBtn" class="icon-btn" type="button" title="تحديث الكتالوج" aria-label="تحديث الكتالوج">
       <i class="fas fa-rotate"></i>
     </button>
-    <h1 class="topbar-title">DiagHass OBD-II</h1>
   </header>
 
   <div id="progressBar" class="progress"></div>
 
   <main id="grid" class="grid">
-    <button class="tile" type="button" data-action="dashboard">
-      <i class="fas fa-gauge-high" style="color:#40c4ff;"></i>
-      <strong>لوحة القيادة</strong>
-      <small>RPM / السرعة / الحرارة</small>
-    </button>
     <button class="tile" type="button" data-action="dtc">
       <i class="fas fa-triangle-exclamation" style="color:#ff5252;"></i>
       <strong>الأعطال (DTC)</strong>
       <small>فحص شامل وقراءة</small>
     </button>
-    <button class="tile" type="button" data-action="live">
-      <i class="fas fa-wave-square" style="color:#58a6ff;"></i>
-      <strong>البيانات الحية</strong>
-      <small>قراءات فورية</small>
+    <button class="tile" type="button" data-action="dashboard">
+      <i class="fas fa-gauge-high" style="color:#40c4ff;"></i>
+      <strong>لوحة القيادة</strong>
+      <small>RPM / السرعة / الحرارة</small>
     </button>
     <button class="tile" type="button" data-action="sensors">
       <i class="fas fa-list-check" style="color:#79c0ff;"></i>
       <strong>جميع الحساسات</strong>
       <small>قائمة PIDs الكاملة</small>
     </button>
-    <button class="tile" type="button" data-action="freeze">
-      <i class="fas fa-snowflake" style="color:#a5d6ff;"></i>
-      <strong>اللقطة المجمدة</strong>
-      <small>Freeze Frame</small>
+    <button class="tile" type="button" data-action="live">
+      <i class="fas fa-wave-square" style="color:#58a6ff;"></i>
+      <strong>البيانات الحية</strong>
+      <small>قراءات فورية</small>
     </button>
     <button class="tile" type="button" data-action="ecu">
       <i class="fas fa-microchip" style="color:#d2a8ff;"></i>
       <strong>معلومات ECU</strong>
       <small>تعريف الوحدات</small>
     </button>
-    <button class="tile" type="button" data-action="battery">
-      <i class="fas fa-car-battery" style="color:#69f0ae;"></i>
-      <strong>بطارية الهايبرد</strong>
-      <small>HV و 12V</small>
+    <button class="tile" type="button" data-action="freeze">
+      <i class="fas fa-snowflake" style="color:#a5d6ff;"></i>
+      <strong>اللقطة المجمدة</strong>
+      <small>Freeze Frame</small>
     </button>
     <button class="tile" type="button" data-action="codes-p">
       <i class="fas fa-gears" style="color:#ff9100;"></i>
       <strong>أكواد P</strong>
       <small>المحرك والهايبرد</small>
     </button>
-    <button class="tile" type="button" data-action="codes-bcu">
-      <i class="fas fa-network-wired" style="color:#ab47bc;"></i>
-      <strong>أكواد B / C / U</strong>
-      <small>الهيكل والشبكة</small>
+    <button class="tile" type="button" data-action="battery">
+      <i class="fas fa-car-battery" style="color:#69f0ae;"></i>
+      <strong>بطارية الهايبرد</strong>
+      <small>HV و 12V</small>
     </button>
     <button class="tile" type="button" data-action="vehicle">
       <i class="fas fa-car" style="color:#ffd740;"></i>
       <strong>سيارتي</strong>
       <small id="vehicleMeta">Corolla • 2017 • HYBRID</small>
+    </button>
+    <button class="tile" type="button" data-action="codes-bcu">
+      <i class="fas fa-network-wired" style="color:#ab47bc;"></i>
+      <strong>أكواد B / C / U</strong>
+      <small>الهيكل والشبكة</small>
     </button>
   </main>
 
@@ -288,6 +289,287 @@
     </div>
   </div>
 
-  <script src="script.js?v=2"></script>
+  <script>
+    (function () {
+      const CATALOG_FALLBACK = [
+        { code: 'P0A80', title: 'استبدال مجموعة بطارية الهايبرد', system: 'Hybrid Battery', severity: 'مرتفع' },
+        { code: 'P3000', title: 'عطل في نظام التحكم بالبطارية', system: 'Hybrid Control', severity: 'مرتفع' },
+        { code: 'P0010', title: 'دائرة مشغل توقيت الصمامات (Bank 1)', system: 'Engine / VVT', severity: 'متوسط' },
+        { code: 'C1241', title: 'انخفاض جهد مصدر الطاقة في نظام الفرامل/الهايبرد', system: 'Chassis', severity: 'متوسط' },
+        { code: 'B1421', title: 'مستشعر الإشعاع الشمسي للمكيف', system: 'Body', severity: 'منخفض' },
+        { code: 'U0100', title: 'فقدان الاتصال مع وحدة ECM/PCM', system: 'Network', severity: 'مرتفع' }
+      ];
+
+      const state = {
+        year: '2017',
+        fuel: 'hybrid',
+        connected: false,
+        catalog: CATALOG_FALLBACK.slice(),
+        live: {
+          'RPM': '820 rpm',
+          'السرعة': '0 km/h',
+          'حرارة التبريد': '88 °C',
+          'بطارية HV': '218 V',
+          'بطارية 12V': '12.6 V',
+          'Fuel Trim': '+1.5%',
+          'Load': '18%',
+          'MAP': '34 kPa'
+        }
+      };
+
+      function byId(id) { return document.getElementById(id); }
+
+      function esc(v) {
+        return String(v == null ? '' : v)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function setBusy(busy) {
+        const bar = byId('progressBar');
+        if (bar) bar.classList.toggle('busy', Boolean(busy));
+      }
+
+      function openSheet(title, html) {
+        byId('sheetTitle').textContent = title;
+        byId('sheetBody').innerHTML = html;
+        byId('sheetBackdrop').classList.add('open');
+      }
+
+      function closeSheet() {
+        byId('sheetBackdrop').classList.remove('open');
+      }
+
+      function syncVehicleMeta() {
+        const el = byId('vehicleMeta');
+        if (el) el.textContent = 'Corolla • ' + state.year + ' • ' + state.fuel.toUpperCase();
+      }
+
+      function syncConnectionUI() {
+        const btn = byId('connectBtn');
+        const dockText = byId('dockText');
+        const btIcon = byId('btIcon');
+        const elmState = byId('elmState');
+        const ecuState = byId('ecuState');
+
+        if (state.connected) {
+          btn.textContent = 'قطع الاتصال';
+          btn.classList.add('danger');
+          dockText.textContent = 'متصل (معاينة/ELM) • Corolla ' + state.year;
+          btIcon.style.color = '#3fb950';
+          elmState.textContent = 'متصل';
+          elmState.style.color = '#3fb950';
+          ecuState.textContent = 'جاهز';
+          ecuState.style.color = '#3fb950';
+        } else {
+          btn.textContent = 'اتصال';
+          btn.classList.remove('danger');
+          dockText.textContent = 'غير متصل بقطعة OBD-II';
+          btIcon.style.color = '#8b949e';
+          elmState.textContent = 'غير متصل';
+          elmState.style.color = '#9ba3b4';
+          ecuState.textContent = 'غير متصل';
+          ecuState.style.color = '#9ba3b4';
+        }
+      }
+
+      function renderKeyValueSheet(title, obj) {
+        const html = Object.keys(obj).map(function (k) {
+          return '<div class="row-item"><span>' + esc(k) + '</span><strong>' + esc(obj[k]) + '</strong></div>';
+        }).join('');
+        openSheet(title, html);
+      }
+
+      function renderCatalogSheet(title, predicate) {
+        const list = predicate ? state.catalog.filter(predicate) : state.catalog;
+        const html = list.length
+          ? list.map(function (c) {
+              return '<div class="row-item"><div><strong>' + esc(c.code) + '</strong>' +
+                '<div style="color:#9ba3b4;font-size:12px;">' + esc(c.system || '') + '</div></div>' +
+                '<span>' + esc(c.title || c.description || '') + '</span></div>';
+            }).join('')
+          : '<p style="color:#9ba3b4;">لا توجد أكواد في هذه الفئة.</p>';
+        openSheet(title, html);
+      }
+
+      function fetchCatalog() {
+        setBusy(true);
+        const url = '/api/catalog?model=corolla&year=' + encodeURIComponent(state.year) + '&fuel=' + encodeURIComponent(state.fuel);
+        fetch(url)
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            if (!data) return;
+            const list = Array.isArray(data) ? data : (data.codes || data.data || []);
+            if (list.length) state.catalog = list;
+          })
+          .catch(function () {})
+          .finally(function () { setBusy(false); });
+      }
+
+      function runDtcScan() {
+        const codes = state.catalog.slice(0, 5).map(function (c) { return c.code || 'P0A80'; });
+        openSheet('فحص الأعطال • Corolla ' + state.year, '<p style="color:#9ba3b4;">جاري قراءة وتحليل الأكواد...</p>');
+        setBusy(true);
+
+        fetch('/api/diagnose', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            vehicle: 'Toyota Corolla',
+            year: state.year,
+            fuel: state.fuel,
+            codes: codes
+          })
+        })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            let items = [];
+            if (data) {
+              items = Array.isArray(data) ? data : (data.results || data.diagnostics || data.codes || []);
+            }
+            if (!items.length) {
+              items = codes.map(function (code) {
+                const found = state.catalog.find(function (x) {
+                  return String(x.code || '').toUpperCase() === String(code).toUpperCase();
+                }) || {};
+                return {
+                  code: code,
+                  title: found.title || found.description || 'كود تشخيص مسجل',
+                  system: found.system || 'OBD-II',
+                  severity: found.severity || 'متوسط'
+                };
+              });
+            }
+            const html = items.map(function (item) {
+              return '<div class="dtc-card"><h3>' + esc(item.code) + ' — ' + esc(item.title) + '</h3>' +
+                '<p>النظام: ' + esc(item.system) + ' | الخطورة: ' + esc(item.severity) + '</p></div>';
+            }).join('');
+            openSheet('نتائج الفحص (' + items.length + ')', html);
+          })
+          .catch(function () {
+            const html = codes.map(function (code) {
+              const found = state.catalog.find(function (x) {
+                return String(x.code || '').toUpperCase() === String(code).toUpperCase();
+              }) || {};
+              return '<div class="dtc-card"><h3>' + esc(code) + ' — ' + esc(found.title || 'كود تشخيص') + '</h3>' +
+                '<p>وضع معاينة محلي (تعذر الوصول إلى /api/diagnose)</p></div>';
+            }).join('');
+            openSheet('نتائج الفحص (معاينة)', html);
+          })
+          .finally(function () { setBusy(false); });
+      }
+
+      function openVehicleSettings() {
+        openSheet('إعدادات السيارة',
+          '<div class="form-col">' +
+            '<label for="cfgYear">سنة الموديل</label>' +
+            '<select id="cfgYear">' +
+              '<option value="2014"' + (state.year === '2014' ? ' selected' : '') + '>2014</option>' +
+              '<option value="2017"' + (state.year === '2017' ? ' selected' : '') + '>2017</option>' +
+            '</select>' +
+            '<label for="cfgFuel">نوع المنظومة</label>' +
+            '<select id="cfgFuel">' +
+              '<option value="hybrid"' + (state.fuel === 'hybrid' ? ' selected' : '') + '>hybrid</option>' +
+              '<option value="essence"' + (state.fuel === 'essence' ? ' selected' : '') + '>essence</option>' +
+            '</select>' +
+            '<button id="saveCfgBtn" class="btn" type="button">حفظ وتحديث</button>' +
+          '</div>'
+        );
+
+        byId('saveCfgBtn').addEventListener('click', function () {
+          state.year = byId('cfgYear').value;
+          state.fuel = byId('cfgFuel').value;
+          syncVehicleMeta();
+          syncConnectionUI();
+          closeSheet();
+          fetchCatalog();
+        });
+      }
+
+      function handleAction(action) {
+        if (action === 'dtc') return runDtcScan();
+        if (action === 'dashboard') {
+          return renderKeyValueSheet('لوحة القيادة', {
+            'RPM': state.live['RPM'],
+            'السرعة': state.live['السرعة'],
+            'حرارة التبريد': state.live['حرارة التبريد'],
+            'بطارية HV': state.fuel === 'hybrid' ? state.live['بطارية HV'] : 'غير متوفر'
+          });
+        }
+        if (action === 'live' || action === 'sensors') {
+          return renderKeyValueSheet(action === 'sensors' ? 'جميع الحساسات' : 'البيانات الحية', state.live);
+        }
+        if (action === 'ecu') {
+          return renderKeyValueSheet('معلومات ECU', {
+            'الطراز': 'Toyota Corolla',
+            'السنة': state.year,
+            'المنظومة': state.fuel.toUpperCase(),
+            'البروتوكول': 'ISO 15765-4 CAN'
+          });
+        }
+        if (action === 'freeze') {
+          return renderKeyValueSheet('اللقطة المجمدة (Freeze Frame)', {
+            'الحالة': 'لا توجد لقطة مخزنة حالياً',
+            'المركبة': 'Toyota Corolla ' + state.year
+          });
+        }
+        if (action === 'battery') {
+          return renderKeyValueSheet('بطارية الهايبرد والجهد', {
+            'بطارية HV': state.fuel === 'hybrid' ? state.live['بطارية HV'] : 'غير متوفر (Essence)',
+            'بطارية 12V': state.live['بطارية 12V'],
+            'الوضع': state.connected ? 'متصل' : 'معاينة'
+          });
+        }
+        if (action === 'codes-p') {
+          return renderCatalogSheet('أكواد P (المحرك والهايبرد)', function (c) {
+            return String(c.code || '').toUpperCase().startsWith('P');
+          });
+        }
+        if (action === 'codes-bcu') {
+          return renderCatalogSheet('أكواد B / C / U', function (c) {
+            return /^[BCU]/i.test(String(c.code || ''));
+          });
+        }
+        if (action === 'vehicle') return openVehicleSettings();
+      }
+
+      document.addEventListener('click', function (e) {
+        const tile = e.target.closest ? e.target.closest('.tile[data-action]') : null;
+        if (tile) {
+          e.preventDefault();
+          handleAction(tile.getAttribute('data-action'));
+          return;
+        }
+        if (e.target.closest && e.target.closest('#connectBtn')) {
+          state.connected = !state.connected;
+          syncConnectionUI();
+          return;
+        }
+        if (e.target.closest && e.target.closest('#refreshBtn')) {
+          fetchCatalog();
+          openSheet('تحديث الكتالوج', '<p style="color:#9ba3b4;">تم طلب تحديث الكتالوج لمركبة Corolla ' + esc(state.year) + '.</p>');
+          return;
+        }
+        if (e.target.closest && e.target.closest('#sheetClose')) {
+          closeSheet();
+          return;
+        }
+        if (e.target === byId('sheetBackdrop')) {
+          closeSheet();
+        }
+      });
+
+      window.addEventListener('error', function (e) {
+        const dock = byId('dockText');
+        if (dock) dock.textContent = 'خطأ: ' + (e.message || 'غير معروف');
+      });
+
+      syncVehicleMeta();
+      syncConnectionUI();
+      fetchCatalog();
+    })();
+  </script>
 </body>
 </html>
