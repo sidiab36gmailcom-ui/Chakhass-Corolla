@@ -2,841 +2,250 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>شخّاص تويوتا كورولا — DiagHass (2014 & 2017)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DiagHass OBD-II — Car Scanner</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
   <style>
     :root {
-      --bg: #0b111c;
-      --panel: #131c2e;
-      --panel-2: #19253d;
-      --border: #283858;
-      --text: #eef3fb;
-      --muted: #9fb0cc;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --danger: #ef4444;
-      --warn: #f59e0b;
+      --bg: #0d1117;
+      --surface: #161b22;
+      --card: #161d29;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f0f6fc;
+      --muted: #9ba3b4;
+      --accent: #2f81f7;
     }
-
-    * { box-sizing: border-box; }
-    body {
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body.dark-mode {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
-
-    .topbar {
+    .app-header {
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 10;
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 18px;
-      background: rgba(11, 17, 28, 0.92);
-      backdrop-filter: blur(10px);
+      padding: 14px 16px;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
     }
-
-    .brand { display: flex; flex-direction: column; gap: 2px; }
-    .brand strong { font-size: 1.05rem; }
-    .brand span { font-size: 0.82rem; color: var(--muted); }
-
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-    select, input, button, textarea {
-      font-family: inherit;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--panel);
+    .app-header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .loading-bar {
+      height: 3px;
+      width: 100%;
+      background: transparent;
+      overflow: hidden;
+    }
+    .loading-bar.active {
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: sweep 1.1s infinite linear;
+    }
+    @keyframes sweep {
+      0% { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    #refreshCatalogBtn {
+      background: var(--card);
       color: var(--text);
-      padding: 10px 12px;
-      font-size: 0.95rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      width: 38px;
+      height: 38px;
+      cursor: pointer;
     }
-
-    button { cursor: pointer; font-weight: 600; transition: transform 0.08s ease; }
-    button:active { transform: scale(0.98); }
-    button.primary { background: var(--accent); color: #06121f; border-color: transparent; }
-    button.success { background: var(--accent-2); color: #05180c; border-color: transparent; }
-    button.ghost { background: var(--panel-2); }
-
-    .container { max-width: 920px; margin: 0 auto; padding: 20px 16px 64px; }
-    .view { display: none; }
-    .view.active { display: block; }
-
-    .grid {
+    .grid-container {
+      flex: 1;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 14px;
+      align-content: start;
     }
-
-    .card {
-      background: var(--panel);
+    .grid-tile {
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
+      border-radius: 16px;
+      padding: 18px 12px;
       text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      align-items: center;
-      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
     }
-    .card.clickable { cursor: pointer; }
-    .card.clickable:hover { border-color: var(--accent); }
-    .card .icon { font-size: 2rem; }
-    .card .title { font-size: 1.05rem; font-weight: 700; }
-    .card .sub { font-size: 0.88rem; color: var(--muted); }
-
-    .section-head {
+    .grid-tile:active { transform: scale(0.97); border-color: var(--accent); }
+    .grid-tile i { font-size: 30px; margin-bottom: 10px; display: block; }
+    .grid-tile h3 { margin: 0 0 4px; font-size: 15px; }
+    .grid-tile p { margin: 0; font-size: 12px; color: var(--muted); }
+    .app-footer {
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-
-    .form-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-    }
-
-    .dtc-item {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: flex-start;
-      justify-content: space-between;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-right: 5px solid var(--warn);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 12px;
-      text-align: right;
-    }
-    .dtc-item.high, .dtc-item.critical { border-right-color: var(--danger); }
-    .dtc-item.low { border-right-color: var(--accent); }
-
-    .dtc-code-badge {
-      display: inline-block;
-      background: #0b111c;
-      border: 1px solid var(--border);
-      color: var(--accent);
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-weight: 800;
-      margin-left: 8px;
-      direction: ltr;
-    }
-
-    .sev-tag {
-      display: inline-block;
-      font-size: 0.78rem;
-      padding: 3px 8px;
-      border-radius: 99px;
-      background: rgba(245, 158, 11, 0.18);
-      color: #fcd34d;
-    }
-    .sev-tag.high, .sev-tag.critical { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
-    .sev-tag.low { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
-
-    .compat-note {
-      margin-top: 8px;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 0.86rem;
-      background: rgba(56, 189, 248, 0.12);
-      color: #bae6fd;
-    }
-    .compat-note.warn {
-      background: rgba(245, 158, 11, 0.18);
-      color: #fde68a;
-    }
-
-    .report-sheet {
-      background: #ffffff;
-      color: #111827;
-      border: 1px solid #d1d5db;
-      border-radius: 14px;
-      padding: 24px;
-      margin-top: 18px;
-      line-height: 1.75;
-    }
-    .report-header {
-      border-bottom: 2px solid #0f172a;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .report-header h3 { margin: 0; font-size: 1.25rem; color: #0f172a; }
-    .report-meta { font-size: 0.9rem; color: #374151; }
-
-    .report-fault {
-      border: 1px solid #cbd5e1;
-      border-right: 5px solid #d97706;
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
-      background: #f8fafc;
-      page-break-inside: avoid;
-    }
-    .report-fault.high, .report-fault.critical { border-right-color: #dc2626; background: #fef2f2; }
-    .report-fault.low { border-right-color: #0284c7; background: #f0f9ff; }
-    .report-fault h4 { margin: 0 0 8px; font-size: 1.05rem; color: #0f172a; }
-    .report-fault .code-num {
-      display: inline-block;
-      background: #0f172a;
-      color: #fff;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.92rem;
-      margin-left: 6px;
-      direction: ltr;
-    }
-    .report-fault p { margin: 6px 0; font-size: 0.95rem; }
-    .report-fault ul { margin: 4px 0 8px; padding-right: 20px; font-size: 0.93rem; }
-
-    .mech-note {
-      margin-top: 14px;
       padding: 12px 14px;
-      background: #fffbeb;
-      border: 1px solid #f59e0b;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      color: #78350f;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
     }
-
-    .status-bar { font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; }
-    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      font-size: 13px;
+    }
+    #connectionStatus { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .action-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.7);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
       z-index: 50;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal {
+    .modal-backdrop.hidden { display: none; }
+    .modal-content {
       width: 100%;
-      max-width: 560px;
-      background: var(--panel);
+      max-width: 640px;
+      max-height: 82dvh;
+      display: flex;
+      flex-direction: column;
+      background: #141923;
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px;
+      overflow: hidden;
     }
-
-    @media print {
-      .topbar, .no-print, #dtcList { display: none !important; }
-      body { background: #fff !important; color: #000 !important; }
-      .container { max-width: 100%; padding: 0; margin: 0; }
-      .report-sheet { border: none; padding: 0; margin: 0; }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 { margin: 0; font-size: 16px; }
+    .close-modal {
+      background: transparent;
+      color: var(--text);
+      border: none;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .modal-body { padding: 14px 16px 24px; overflow-y: auto; }
+    .fault-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .fault-item h4 { margin: 0 0 6px; color: #ff7b72; font-size: 14px; }
+    .fault-item p { margin: 0; font-size: 12px; color: var(--muted); }
+    .list-data, .catalog-list { list-style: none; margin: 0; padding: 0; }
+    .list-data li, .catalog-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .settings-form { display: flex; flex-direction: column; gap: 10px; }
+    .settings-form select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
     }
   </style>
 </head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <strong id="appTitle">شخّاص تويوتا كورولا — DiagHass</strong>
-      <span id="appSubtitle">Toyota Corolla 2017 Hybrid • P / B / C / U</span>
-    </div>
-    <div class="controls">
-      <button type="button" class="ghost" id="btnDataModal" onclick="openDataModal()">البيانات والربط</button>
-      <select id="langSelect" aria-label="Language" onchange="setLanguage(this.value)">
-        <option value="ar">العربية الفصحى</option>
-        <option value="fr">Français</option>
-      </select>
-    </div>
+<body class="dark-mode">
+  <header class="app-header">
+    <h1>DiagHass OBD-II</h1>
+    <button id="refreshCatalogBtn" type="button" title="تحديث الكتالوج" aria-label="تحديث الكتالوج">
+      <i class="fas fa-sync-alt"></i>
+    </button>
   </header>
 
-  <main class="container">
-    <section id="view-home" class="view active">
-      <div class="section-head">
-        <h2 id="homeHeading">الواجهة الرئيسية</h2>
-        <span id="activeVehicleBadge" class="status-bar"></span>
-      </div>
-      <div class="grid">
-        <div class="card clickable" onclick="goView('vehicle')">
-          <div class="icon">🚗</div>
-          <div class="title" id="cardVehicleTitle">اختيار المركبة</div>
-          <div class="sub">Corolla 2014 / 2017</div>
-        </div>
-        <div class="card clickable" onclick="goView('scan')">
-          <div class="icon">🔍</div>
-          <div class="title" id="cardScanTitle">فحص تلقائي</div>
-          <div class="sub">Auto Scan (P, B, C, U)</div>
-        </div>
-        <div class="card clickable" onclick="goView('report')">
-          <div class="icon">📄</div>
-          <div class="title" id="cardReportTitle">تقرير الميكانيكي و PDF</div>
-          <div class="sub">تقرير مخصص حسب السنة والمحرك</div>
-        </div>
-        <div class="card clickable" onclick="openDataModal()">
-          <div class="icon">⚙️</div>
-          <div class="title" id="cardSettingsTitle">إعدادات البيانات والربط</div>
-          <div class="sub">catalogue/toyota.json & Render</div>
-        </div>
-      </div>
-    </section>
+  <div id="loadingBar" class="loading-bar" aria-hidden="true"></div>
 
-    <section id="view-vehicle" class="view">
-      <div class="section-head">
-        <h2 id="vehicleHeading">معلومات المركبة</h2>
-        <button type="button" class="ghost" onclick="goView('home')">رجوع</button>
-      </div>
-      <div class="form-stack">
-        <label>الشركة المصنعة</label>
-        <input id="vehMake" value="Toyota" readonly />
-        <label>الطراز</label>
-        <input id="vehModel" value="Corolla" readonly />
-        <label>سنة الصنع</label>
-        <select id="vehYear">
-          <option value="2017" selected>2017</option>
-          <option value="2014">2014</option>
-        </select>
-        <label>المحرك / الفئة</label>
-        <select id="vehEngine">
-          <option value="Hybrid" selected>Hybrid</option>
-          <option value="Essence (1.6L / 1.8L)">Essence (1.6L / 1.8L)</option>
-          <option value="Diesel (D-4D)">Diesel (D-4D)</option>
-        </select>
-        <div class="row-actions">
-          <button type="button" class="primary" onclick="saveVehicleAndScan()">اعتماد والانتقال للفحص</button>
-        </div>
-      </div>
-    </section>
+  <main class="grid-container">
+    <div class="grid-tile" data-action="scan">
+      <i class="fas fa-radar" style="color: #ff5252;"></i>
+      <h3>فحص شامل</h3>
+      <p>قراءة الأعطال</p>
+    </div>
 
-    <section id="view-scan" class="view">
-      <div class="section-head">
-        <h2 id="scanHeading">فحص تلقائي للأكواد</h2>
-        <button type="button" class="ghost" onclick="goView('home')">رجوع</button>
-      </div>
-      <div class="card">
-        <div class="icon">⚡</div>
-        <div class="title">فحص شامل لأنظمة المركبة</div>
-        <div class="sub">جلب الأكواد المتوافقة مع المركبة من Render أو الكتالوج</div>
-        <div class="row-actions">
-          <button type="button" class="primary" onclick="runAutoScan()">بدء الفحص</button>
-          <button type="button" class="ghost" onclick="goView('report')">عرض تقرير الميكانيكي</button>
-        </div>
-      </div>
-      <div id="scanPreview" class="report-sheet" style="display:none; color:#111;"></div>
-    </section>
+    <div class="grid-tile" data-action="live">
+      <i class="fas fa-tachometer-alt" style="color: #40c4ff;"></i>
+      <h3>البيانات الحية</h3>
+      <p>RPM / HV / حرارة</p>
+    </div>
 
-    <section id="view-report" class="view">
-      <div class="section-head no-print">
-        <h2 id="reportHeading">الأكواد والتقرير الميكانيكي</h2>
-        <div class="row-actions">
-          <button type="button" class="success" onclick="window.print()">تصدير / طباعة PDF</button>
-          <button type="button" class="primary" onclick="shareReport()">إرسال التقرير</button>
-          <button type="button" class="ghost" onclick="goView('home')">رجوع</button>
-        </div>
-      </div>
+    <div class="grid-tile" data-action="code-p">
+      <i class="fas fa-cogs" style="color: #ff9100;"></i>
+      <h3>أكواد P</h3>
+      <p>المحرك والهايبرد</p>
+    </div>
 
-      <div class="status-bar no-print" id="catalogStatus">جاري الاتصال بالخادم وتحميل الكتالوج...</div>
-      <div id="dtcList" class="no-print"></div>
+    <div class="grid-tile" data-action="code-bcu">
+      <i class="fas fa-network-wired" style="color: #ab47bc;"></i>
+      <h3>أكواد B / C / U</h3>
+      <p>الهيكل والشبكة</p>
+    </div>
 
-      <div class="form-stack no-print" style="margin-top:14px;">
-        <div class="row-actions" style="margin-top:0;">
-          <input id="manualCodeInput" placeholder="أدخل كوداً أو عدة أكواد (مثال: P0A80, P3000, C1201)" style="flex:1; min-width:220px;" />
-          <button type="button" class="primary" onclick="addManualCodes()">إضافة الكود / الأكواد</button>
-        </div>
-      </div>
+    <div class="grid-tile" data-action="battery">
+      <i class="fas fa-battery-full" style="color: #69f0ae;"></i>
+      <h3>بطارية الهايبرد</h3>
+      <p>فولتية وحالة</p>
+    </div>
 
-      <div class="report-sheet" id="mechanicReport"></div>
-    </section>
+    <div class="grid-tile" data-action="settings">
+      <i class="fas fa-car" style="color: #ffd740;"></i>
+      <h3>إعدادات السيارة</h3>
+      <p id="vehicleBadge">2017 • HYBRID</p>
+    </div>
   </main>
 
-  <div class="modal-backdrop" id="dataModal" onclick="closeDataModal(event)">
-    <div class="modal" onclick="event.stopPropagation()">
-      <div class="section-head">
-        <h3 style="margin:0;">البيانات والربط</h3>
-        <button type="button" class="ghost" onclick="closeDataModal()">✕</button>
+  <footer class="app-footer">
+    <div class="status-left">
+      <i id="connectionIcon" class="fab fa-bluetooth-b" style="color: #808080;"></i>
+      <span id="connectionStatus">غير متصل بقطعة OBD-II</span>
+    </div>
+    <button id="toggleConnectionBtn" class="action-btn" type="button">اتصال</button>
+  </footer>
+
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">تفاصيل</h3>
+        <button id="closeModalBtn" class="close-modal" type="button" aria-label="إغلاق">&times;</button>
       </div>
-      <div class="form-stack">
-        <label>مسار ملف الكتالوج (JSON)</label>
-        <input id="catalogPathInput" value="/catalogue/toyota.json" />
-        <label>رابط الخادم (Render — فارغ لاستخدام نفس النطاق)</label>
-        <input id="backendUrlInput" placeholder="https://chakhass-corolla-1.onrender.com" />
-        <div class="row-actions">
-          <button type="button" class="primary" onclick="applyDataSettings()">حفظ وإعادة التحميل</button>
-          <button type="button" class="ghost" onclick="clearToyotaClientCacheAndReload()">تصفية الكاش القديم</button>
-          <button type="button" class="ghost" onclick="copyReportText()">نسخ نص التقرير</button>
-        </div>
-      </div>
+      <div id="modalBody" class="modal-body"></div>
     </div>
   </div>
 
-  <script>
-    // --- منطق الكتالوج والتشخيص (مدمج من script.js) ---
-    let dtcDatabase = [];
-
-    const TOYOTA_STATE = {
-      year: "2017",
-      engine: "Hybrid",
-      catalogUrl: "/catalogue/toyota.json",
-      apiCatalogUrl: "/api/catalog",
-      apiDiagnoseUrl: "/api/diagnose",
-    };
-
-    function buildCatalogQuery(year = TOYOTA_STATE.year, engine = TOYOTA_STATE.engine) {
-      const params = new URLSearchParams({
-        year: String(year || "2017"),
-        engine: String(engine || "Hybrid"),
-      });
-      return `?${params.toString()}`;
-    }
-
-    function getApiBase() {
-      const base = String(state.backendUrl || "").trim().replace(/\/+$/, "");
-      return base;
-    }
-
-    async function loadToyotaDTCs(options = {}) {
-      const year = String(options.year ?? TOYOTA_STATE.year);
-      const engine = String(options.engine ?? TOYOTA_STATE.engine);
-      TOYOTA_STATE.year = year;
-      TOYOTA_STATE.engine = engine;
-
-      const base = getApiBase();
-      const fetchOpts = {
-        cache: "no-store",
-        headers: {
-          "Cache-Control": "no-cache, no-store, must-revalidate",
-          Pragma: "no-cache",
-        },
-      };
-
-      // 1) المحاولة الأساسية: مسار الخادم المفلتر حسب السنة والمحرك
-      try {
-        const apiRes = await fetch(
-          `${base}${TOYOTA_STATE.apiCatalogUrl}${buildCatalogQuery(year, engine)}`,
-          fetchOpts
-        );
-        if (apiRes.ok) {
-          const apiData = await apiRes.json();
-          if (Array.isArray(apiData.codes) && apiData.codes.length > 0) {
-            dtcDatabase = apiData.codes;
-            return dtcDatabase;
-          }
-        }
-      } catch (_) {}
-
-      // 2) المسارات المباشرة المعتمدة في server.js
-      const rawPath = String(state.catalogPath || "/catalogue/toyota.json").trim();
-      const normalizedRawPath = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
-      const endpoints = [
-        `${base}${normalizedRawPath}`,
-        `${base}/catalogue/toyota.json`,
-        `${base}/api/catalogue/toyota`,
-        "./catalogs/toyota.json",
-      ];
-
-      let lastError = null;
-      for (const endpoint of endpoints) {
-        try {
-          const res = await fetch(endpoint, fetchOpts);
-          if (!res.ok) {
-            lastError = new Error(`HTTP ${res.status} من ${endpoint}`);
-            continue;
-          }
-          const data = await res.json();
-          const codes = Array.isArray(data)
-            ? data
-            : Array.isArray(data.codes)
-            ? data.codes
-            : [];
-
-          if (codes.length > 0) {
-            dtcDatabase = codes;
-            TOYOTA_STATE.catalogUrl = endpoint;
-            return dtcDatabase;
-          }
-        } catch (err) {
-          lastError = err;
-        }
-      }
-
-      throw lastError || new Error("تعذر تحميل ملف كتالوج تويوتا من الخادم");
-    }
-
-    function findDTC(codeInput) {
-      const normalized = String(codeInput || "").trim().toUpperCase();
-      if (!normalized) return null;
-
-      const found =
-        dtcDatabase.find(
-          (item) => String(item.code || "").trim().toUpperCase() === normalized
-        ) || null;
-
-      if (!found) return null;
-
-      const isHybrid = TOYOTA_STATE.engine.toLowerCase().includes("hybrid");
-      const isHybridOnly = Boolean(found.hybrid_only);
-
-      return {
-        ...found,
-        code: normalized,
-        fix_steps: Array.isArray(found.fix_steps)
-          ? found.fix_steps
-          : Array.isArray(found.check_steps)
-          ? found.check_steps
-          : [],
-        compatible_with_vehicle: isHybridOnly ? isHybrid : true,
-      };
-    }
-
-    async function diagnoseToyotaCodes(codes = [], options = {}) {
-      const year = String(options.year ?? TOYOTA_STATE.year);
-      const engine = String(options.engine ?? TOYOTA_STATE.engine);
-      const normalizedCodes = [
-        ...new Set(
-          (Array.isArray(codes) ? codes : [])
-            .map((c) => String(c || "").trim().toUpperCase())
-            .filter(Boolean)
-        ),
-      ];
-
-      if (!normalizedCodes.length) return [];
-
-      const base = getApiBase();
-      try {
-        const res = await fetch(`${base}${TOYOTA_STATE.apiDiagnoseUrl}`, {
-          method: "POST",
-          cache: "no-store",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ year, engine, codes: normalizedCodes }),
-        });
-        if (res.ok) {
-          const report = await res.json();
-          if (Array.isArray(report.items)) {
-            return report.items;
-          }
-        }
-      } catch (_) {}
-
-      if (!dtcDatabase.length) {
-        await loadToyotaDTCs({ year, engine });
-      }
-
-      return normalizedCodes.map((code) => {
-        const found = findDTC(code);
-        if (found) {
-          return {
-            code: found.code,
-            found_in_catalog: true,
-            compatible_with_vehicle: found.compatible_with_vehicle,
-            compatibility_note: found.compatibility_note || `Toyota Corolla ${year} (${engine})`,
-            severity: found.severity || "medium",
-            problem: found.problem || found.title || "عطل مسجل",
-            causes: Array.isArray(found.causes) ? found.causes : [],
-            fix_steps: found.fix_steps,
-          };
-        }
-        return {
-          code,
-          found_in_catalog: false,
-          compatible_with_vehicle: false,
-          compatibility_note: "غير موجود في الكتالوج الحالي",
-          severity: "medium",
-          problem: `الكود ${code} غير مدرج في الكتالوج الحالي`,
-          causes: [],
-          fix_steps: ["يلزم فحص بجهاز تشخيص متخصص"],
-        };
-      });
-    }
-
-    async function clearToyotaClientCache() {
-      if ("serviceWorker" in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.unregister()));
-      }
-      if ("caches" in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((k) => caches.delete(k)));
-      }
-    }
-
-    // --- منطق الواجهة والتقارير ---
-    const AR_TITLES = {
-      P0010: "خلل في دائرة صمام التحكم بضغط زيت التايمنغ (VVT - بنك 1)",
-      P0012: "تأخر توقيت عمود الكامات عن المطلوب (بنك 1)",
-      P0016: "عدم تطابق توقيت حساس الكرنك مع حساس الكامات",
-      P0031: "عطل في سخان حساس الهواء والوقود (الحساس الأمامي)",
-      P0101: "خلل في قراءة حساس تدفق الهواء (MAF)",
-      P0128: "حرارة المحرك أقل من المطلوب (مشكلة في الثرموستات)",
-      P0171: "خليط الوقود فقير جداً (هواء زائد أو وقود قليل — بنك 1)",
-      P0300: "تفتفة / عدم احتراق عشوائي في أكثر من أسطوانة",
-      P0301: "عدم احتراق (تفتفة) في الأسطوانة رقم 1",
-      P0302: "عدم احتراق (تفتفة) في الأسطوانة رقم 2",
-      P0335: "عطل في دائرة حساس عمود الكرنك (CKP)",
-      P0420: "انخفاض كفاءة دبة التلوث / الكتاليزر (بنك 1)",
-      P0441: "خلل في تدفق نظام تبخير الوقود (EVAP)",
-      P0455: "تسرب كبير في نظام تبخير الوقود (EVAP)",
-      P0500: "عطل في حساس سرعة السيارة",
-      P0717: "انقطاع إشارة حساس سرعة الدخل في القير الأوتوماتيك",
-      P2103: "ارتفاع إشارة موتور البوابة / الدعسة الكهربائية",
-      P2195: "حساس الأكسجين الأمامي ثابت على قراءة خليط فقير",
-      P0A80: "تدهور حزمة بطارية الهايبرد (تحتاج فحص/استبدال)",
-      P3000: "خلل في نظام التحكم ببطارية الهايبرد",
-      B1801: "انقطاع دائرة الوسادة الهوائية للسائق (Airbag)",
-      C0200: "عطل في حساس سرعة العجلة الأمامية اليمنى (ABS)",
-      C0205: "عطل في حساس سرعة العجلة الأمامية اليسرى (ABS)",
-      C1201: "تنبيه: عطل مرافق في نظام المحرك (وليس عطلاً مستقلاً في ABS)",
-      C1241: "انخفاض أو ارتفاع غير طبيعي في جهد البطارية",
-      C1391: "تسرب غير طبيعي في ضغط مركم الفرامل (نظام الهايبرد)",
-      U0073: "انقطاع في شبكة الاتصال بين كمبيوترات السيارة (CAN Bus)",
-      U0100: "فقدان الاتصال بكمبيوتر المحرك (ECM)",
-      U0129: "فقدان الاتصال بكمبيوتر الفرامل (ABS / VSC)",
-      U0155: "فقدان الاتصال بلوحة العدادات (الطبلون)",
-      U0293: "فقدان الاتصال بوحدة تحكم منظومة الهايبرد"
-    };
-
-    const SEV_LABELS = {
-      critical: "خطير جداً — فحص فوري",
-      high: "مرتفع — يحتاج فحصاً عاجلاً",
-      medium: "متوسط — يفضل الفحص قريباً",
-      low: "منخفض — غير خطير حالياً"
-    };
-
-    let state = {
-      lang: "ar",
-      year: "2017",
-      engine: "Hybrid",
-      catalogPath: "/catalogue/toyota.json",
-      backendUrl: "",
-      catalog: [],
-      reportItems: [],
-      detected: ["P0A80", "P3000"]
-    };
-
-    function setLanguage(lang) {
-      state.lang = lang;
-      document.documentElement.lang = lang;
-      document.documentElement.dir = lang === "fr" ? "ltr" : "rtl";
-      renderAll();
-    }
-
-    function goView(name) {
-      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-      const el = document.getElementById("view-" + name);
-      if (el) el.classList.add("active");
-    }
-
-    function openDataModal() {
-      document.getElementById("catalogPathInput").value = state.catalogPath;
-      document.getElementById("backendUrlInput").value = state.backendUrl;
-      document.getElementById("dataModal").classList.add("open");
-    }
-
-    function closeDataModal(e) {
-      if (!e || e.target.id === "dataModal") {
-        document.getElementById("dataModal").classList.remove("open");
-      }
-    }
-
-    async function applyDataSettings() {
-      const rawPath = document.getElementById("catalogPathInput").value.trim() || "/catalogue/toyota.json";
-      state.catalogPath = rawPath.endsWith("/.") ? rawPath.slice(0, -2) : rawPath;
-      state.backendUrl = document.getElementById("backendUrlInput").value.trim().replace(/\/+$/, "");
-      closeDataModal();
-      await loadCatalogFromServerOrLocal();
-      await diagnoseWithBackend();
-    }
-
-    async function clearToyotaClientCacheAndReload() {
-      await clearToyotaClientCache();
-      await loadCatalogFromServerOrLocal();
-      await diagnoseWithBackend();
-      alert("تمت تصفية الكاش القديم وإعادة تحميل الكتالوج.");
-    }
-
-    async function loadCatalogFromServerOrLocal() {
-      const statusEl = document.getElementById("catalogStatus");
-      try {
-        const codes = await loadToyotaDTCs({ year: state.year, engine: state.engine });
-        state.catalog = codes;
-        statusEl.textContent = `متصل بالخادم: ${codes.length} كوداً متاحاً لـ Toyota Corolla ${state.year} (${state.engine})`;
-      } catch (_) {
-        state.catalog = [];
-        statusEl.textContent = "تعذر الوصول إلى الخادم أو ملف الكتالوج؛ تحقق من الرابط والملف.";
-      }
-    }
-
-    async function diagnoseWithBackend() {
-      if (!state.detected.length) {
-        state.reportItems = [];
-        renderAll();
-        return;
-      }
-
-      state.reportItems = await diagnoseToyotaCodes(state.detected, {
-        year: state.year,
-        engine: state.engine,
-      });
-      renderAll();
-    }
-
-    async function saveVehicleAndScan() {
-      state.year = document.getElementById("vehYear").value;
-      state.engine = document.getElementById("vehEngine").value;
-      await loadCatalogFromServerOrLocal();
-      await diagnoseWithBackend();
-      goView("scan");
-    }
-
-    async function runAutoScan() {
-      const compatibleCodes = state.catalog
-        .filter(item => item.compatible_with_vehicle !== false)
-        .slice(0, 5)
-        .map(item => item.code);
-
-      if (compatibleCodes.length) {
-        state.detected = compatibleCodes;
-      }
-      await diagnoseWithBackend();
-
-      const preview = document.getElementById("scanPreview");
-      preview.style.display = "block";
-      preview.innerHTML = `<strong>Toyota Corolla ${state.year} (${state.engine})</strong><br/>الأكواد المرصودة (${state.detected.length}): ${state.detected.join("، ")}`;
-    }
-
-    async function addManualCodes() {
-      const input = document.getElementById("manualCodeInput");
-      const parts = input.value.split(/[\s,،]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
-      if (!parts.length) return;
-      parts.forEach(code => {
-        if (!state.detected.includes(code)) state.detected.push(code);
-      });
-      input.value = "";
-      await diagnoseWithBackend();
-    }
-
-    async function removeCode(code) {
-      state.detected = state.detected.filter(c => c !== code);
-      await diagnoseWithBackend();
-    }
-
-    function formatItem(item) {
-      const code = String(item.code || "").toUpperCase();
-      const severity = item.severity || "medium";
-      return {
-        code,
-        severity,
-        severity_label: item.severity_label || SEV_LABELS[severity] || SEV_LABELS.medium,
-        title: AR_TITLES[code] || item.problem || item.title || "عطل مسجل",
-        compatibility_note: item.compatibility_note || "",
-        compatible: item.compatible_with_vehicle !== false,
-        causes: Array.isArray(item.causes) ? item.causes : [],
-        steps: Array.isArray(item.fix_steps) ? item.fix_steps : (item.check_steps || [])
-      };
-    }
-
-    function buildPlainReportText() {
-      const items = state.reportItems.map(formatItem);
-      const lines = [
-        `تقرير فحص السيارة للميكانيكي — Toyota Corolla ${state.year} (${state.engine})`,
-        `التاريخ: ${new Date().toISOString().slice(0, 10)}`,
-        "========================================"
-      ];
-      items.forEach((f, idx) => {
-        lines.push(`${idx + 1}) ${f.code} — ${f.title}`);
-        if (f.compatibility_note) lines.push(`   التوافق: ${f.compatibility_note}`);
-        lines.push(`   الأسباب: ${f.causes.join(" | ")}`);
-        lines.push(`   الحلول: ${f.steps.join(" | ")}`);
-      });
-      return lines.join("\n");
-    }
-
-    async function shareReport() {
-      const text = buildPlainReportText();
-      if (navigator.share) {
-        try { await navigator.share({ title: `تقرير Corolla ${state.year}`, text }); return; } catch (_) {}
-      }
-      copyReportText();
-    }
-
-    function copyReportText() {
-      navigator.clipboard?.writeText(buildPlainReportText());
-      alert("تم نسخ التقرير.");
-    }
-
-    function renderAll() {
-      const badge = `Toyota Corolla ${state.year} — ${state.engine}`;
-      document.getElementById("activeVehicleBadge").textContent = badge;
-      document.getElementById("appSubtitle").textContent = `${badge} • P / B / C / U`;
-
-      const items = state.reportItems.map(formatItem);
-
-      const listEl = document.getElementById("dtcList");
-      listEl.innerHTML = items.map(f => {
-        const causesHtml = f.causes.map(c => `<li>${c}</li>`).join("");
-        const stepsHtml = f.steps.map(s => `<li>${s}</li>`).join("");
-        return `
-          <div class="dtc-item ${f.severity}">
-            <div style="flex:1;">
-              <div>
-                <span class="dtc-code-badge">${f.code}</span>
-                <span class="sev-tag ${f.severity}">${f.severity_label}</span>
-              </div>
-              <div style="margin-top:8px; font-weight:700;">${f.title}</div>
-              ${f.compatibility_note ? `<div class="compat-note ${f.compatible ? "" : "warn"}">${f.compatibility_note}</div>` : ""}
-              <div style="margin-top:8px;"><strong>الأسباب المحتملة:</strong><ul>${causesHtml}</ul></div>
-              <div style="margin-top:6px;"><strong>خطوات الفحص والحل:</strong><ul>${stepsHtml}</ul></div>
-            </div>
-            <button type="button" class="ghost" onclick="removeCode('${f.code}')">حذف</button>
-          </div>
-        `;
-      }).join("");
-
-      const reportEl = document.getElementById("mechanicReport");
-      const today = new Date().toISOString().slice(0, 10);
-      reportEl.innerHTML = `
-        <div class="report-header">
-          <div>
-            <h3>تقرير فحص السيارة للميكانيكي</h3>
-            <div class="report-meta">السيارة: <strong>Toyota Corolla ${state.year}</strong> — ${state.engine}</div>
-          </div>
-          <div class="report-meta" style="text-align:left;">
-            <div>التاريخ: <strong>${today}</strong></div>
-            <div>عدد الأكواد: <strong>${items.length}</strong></div>
-          </div>
-        </div>
-        ${items.map((f, i) => `
-          <div class="report-fault ${f.severity}">
-            <h4><span class="code-num">${f.code}</span> ${i + 1}. ${f.title}</h4>
-            <p><strong>درجة الأهمية:</strong> ${f.severity_label}</p>
-            ${f.compatibility_note ? `<p><strong>التوافق مع المركبة:</strong> ${f.compatibility_note}</p>` : ""}
-            <p><strong>الأسباب المحتملة:</strong></p>
-            <ul>${f.causes.map(c => `<li>${c}</li>`).join("")}</ul>
-            <p><strong>الحل وخطوات الفحص:</strong></p>
-            <ul>${f.steps.map(s => `<li>${s}</li>`).join("")}</ul>
-          </div>
-        `).join("")}
-        <div class="mech-note">
-          <strong>تنبيه للميكانيكي:</strong> أرقام الأكواد محفوظة كما ظهرت من الفحص، والتقرير مفلتر حسب السنة ونوع المحرك، ويرجى التحقق من البطارية والفيوزات والقراءات الحية قبل استبدال أي قطعة.
-        </div>
-      `;
-    }
-
-    loadCatalogFromServerOrLocal().then(diagnoseWithBackend);
-  </script>
+  <script src="script.js"></script>
 </body>
 </html>
