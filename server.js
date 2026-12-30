@@ -1,111 +1,87 @@
-const http = require("http");
+const express = require("express");
 const fs = require("fs");
 const path = require("path");
 
+const app = express();
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
 
-const MIME_TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".svg": "image/svg+xml",
-  ".ico": "image/x-icon",
-};
+app.use(express.json());
 
 function findToyotaCatalog() {
   const candidates = [
+    path.join(ROOT, "catalogue", "toyota.json"),
     path.join(ROOT, "catalogue.toyota.json"),
     path.join(ROOT, "catalogs", "toyota.json"),
-    path.join(ROOT, "catalogue", "toyota.json"),
   ];
 
   for (const filePath of candidates) {
-    if (fs.existsSync(filePath)) {
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
       return filePath;
     }
   }
   return null;
 }
 
-function sendJson(res, statusCode, payload) {
-  res.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
-  res.end(JSON.stringify(payload));
-}
+function readToyotaCatalog(res) {
+  const catalogPath = findToyotaCatalog();
+  if (!catalogPath) {
+    return res.status(404).json({ error: "ملف كتالوج تويوتا غير موجود" });
+  }
 
-function serveFile(res, filePath) {
-  const ext = path.extname(filePath).toLowerCase();
-  const contentType = MIME_TYPES[ext] || "application/octet-stream";
-
-  fs.readFile(filePath, (err, data) => {
+  fs.readFile(catalogPath, "utf8", (err, raw) => {
     if (err) {
-      sendJson(res, 500, { error: "تعذر قراءة الملف" });
-      return;
+      return res.status(500).json({ error: "تعذر قراءة ملف الكتالوج" });
     }
-    res.writeHead(200, { "Content-Type": contentType });
-    res.end(data);
+    try {
+      const data = JSON.parse(raw);
+      return res.status(200).json(data);
+    } catch (parseErr) {
+      return res.status(500).json({ error: "صيغة JSON في ملف الكتالوج غير سليمة" });
+    }
   });
 }
 
-const server = http.createServer((req, res) => {
-  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
-
-  // نقطة فحص جاهزية الخادم على Render
-  if (urlPath === "/health") {
-    return sendJson(res, 200, { ok: true });
-  }
-
-  // مسار API لقراءة كتالوج تويوتا
-  if (urlPath === "/api/catalogue/toyota" || urlPath === "/api/catalogs/toyota") {
-    const catalogPath = findToyotaCatalog();
-    if (!catalogPath) {
-      return sendJson(res, 404, { error: "ملف كتالوج تويوتا غير موجود" });
-    }
-
-    try {
-      const raw = fs.readFileSync(catalogPath, "utf8");
-      const parsed = JSON.parse(raw);
-      return sendJson(res, 200, parsed);
-    } catch (err) {
-      return sendJson(res, 500, { error: "صيغة JSON في ملف الكتالوج غير سليمة" });
-    }
-  }
-
-  // تحديد الملف المطلوب من الجذر
-  const safeRelative = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
-  const fullPath = path.resolve(ROOT, safeRelative);
-
-  // منع الخروج خارج مجلد المشروع
-  if (!fullPath.startsWith(ROOT)) {
-    return sendJson(res, 403, { error: "وصول غير مسموح" });
-  }
-
-  if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
-    return serveFile(res, fullPath);
-  }
-
-  // دعم مسار بديل إذا كان الكتالوج يُطلب مباشرة كملف
-  if (urlPath.endsWith("toyota.json")) {
-    const catalogPath = findToyotaCatalog();
-    if (catalogPath) {
-      return serveFile(res, catalogPath);
-    }
-  }
-
-  // الرجوع إلى index.html للواجهات
-  const indexPath = path.join(ROOT, "index.html");
-  if (fs.existsSync(indexPath)) {
-    return serveFile(res, indexPath);
-  }
-
-  sendJson(res, 404, { error: "الصفحة غير موجودة" });
+// فحص جاهزية الخادم على Render
+app.get("/health", (req, res) => {
+  res.status(200).json({ ok: true });
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server running on port ${PORT}`);
+// مسارات الكتالوج لتوافق أي استدعاء من script.js
+app.get("/api/catalogue/toyota", (req, res) => readToyotaCatalog(res));
+app.get("/catalogue/toyota.json", (req, res) => readToyotaCatalog(res));
+app.get("/catalogue.toyota.json", (req, res) => readToyotaCatalog(res));
+
+// خدمة ملفات الواجهة الثابتة (index.html, script.js, CSS, الصور)
+app.use(express.static(ROOT, { index: false }));
+
+// الصفحة الرئيسية
+app.get("/", (req, res) => {
+  const indexPath = path.join(ROOT, "index.html");
+  if (!fs.existsSync(indexPath)) {
+    return res.status(404).send("index.html غير موجود");
+  }
+  res.sendFile(indexPath);
+});
+
+// معالجة المسارات غير الموجودة للواجهة الأمامية
+app.use((req, res) => {
+  const indexPath = path.join(ROOT, "index.html");
+  if (fs.existsSync(indexPath)) {
+    return res.sendFile(indexPath);
+  }
+  res.status(404).json({ error: "غير موجود" });
+});
+
+// منع إيقاف العملية بسبب أخطاء غير متوقعة
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught Exception:", err);
+});
+
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled Rejection:", reason);
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`diaghass-toyota-server running on port ${PORT}`);
 });
