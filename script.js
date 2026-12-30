@@ -1,19 +1,14 @@
-async function searchDTC(dtcCode) {
-  try {
-    const response = await fetch('catalogs/toyota.json');
-    const data = await response.json();
+let dtcDatabase = [];
 
-    // البحث في عناصر النظام (ECUs)
-    const found = data.ecus.flatMap(ecu => ecu.dids || []).find(item => item.did === dtcCode || item.name === dtcCode);
+async function loadToyotaDTCs() {
+  const res = await fetch("./catalogs/toyota.json");
+  if (!res.ok) throw new Error("تعذر تحميل ملف catalogs/toyota.json");
+  const data = await res.json();
+  dtcDatabase = Array.isArray(data.codes) ? data.codes : [];
+  return dtcDatabase;
+}
 
-    if (found) {
-      return `العطل: ${found.name}
-الوصف: ${found.description}`;
-    } else {
-      return "عذراً، لم يتم العثور على الكود.";
-    }
-  }
-  catch (error) {
-    return "تعذر قراءة ملف البيانات.";
-  }
+function findDTC(codeInput) {
+  const normalized = String(codeInput || "").trim().toUpperCase();
+  return dtcDatabase.find((item) => item.code === normalized) || null;
 }
