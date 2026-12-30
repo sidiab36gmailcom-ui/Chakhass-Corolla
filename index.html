@@ -3,377 +3,608 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chakhass Corolla — DiagHass</title>
+  <title>شخّاص تويوتا كورولا — DiagHass (2014 & 2017)</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
+      --bg: #0b111c;
+      --panel: #131c2e;
+      --panel-2: #19253d;
+      --border: #283858;
+      --text: #eef3fb;
+      --muted: #9fb0cc;
       --accent: #38bdf8;
+      --accent-2: #22c55e;
       --danger: #ef4444;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --warn: #f59e0b;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
     .topbar {
-      background: #020617; padding: 12px 16px; display: flex; justify-content: space-between;
-      align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid #1e293b;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: rgba(11, 17, 28, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
     }
-    .title { font-weight: 800; color: var(--accent); }
-    .container { max-width: 960px; margin: 0 auto; padding: 16px; }
-    .screen { display: none; }
-    .screen.active { display: block; }
-    .grid-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-top: 14px; }
-    .tile {
-      background: var(--panel); border: 1px solid #334155; border-radius: 16px; padding: 22px 12px;
-      text-align: center; cursor: pointer;
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
-    .tile:hover { border-color: var(--accent); }
-    .tile .icon { font-size: 2rem; margin-bottom: 8px; }
-    .panel { background: var(--panel); border: 1px solid #334155; border-radius: 14px; padding: 16px; margin-top: 12px; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-    select, input, button {
-      background: #0f172a; color: var(--text); border: 1px solid #475569;
-      border-radius: 10px; padding: 10px 12px; font-size: 0.95rem;
+    .brand strong { font-size: 1.05rem; }
+    .brand span { font-size: 0.82rem; color: var(--muted); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
-    select, input { flex: 1; min-width: 160px; }
-    button { background: var(--accent); color: #0f172a; font-weight: 700; border: none; cursor: pointer; }
-    button.sec { background: #334155; color: var(--text); }
-    .dtc-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+
+    select, input, button, textarea {
+      font-family: inherit;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary {
+      background: var(--accent);
+      color: #06121f;
+      border-color: transparent;
+    }
+    button.success {
+      background: var(--accent-2);
+      color: #05180c;
+      border-color: transparent;
+    }
+    button.ghost { background: var(--panel-2); }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+    .card.clickable { cursor: pointer; }
+    .card.clickable:hover { border-color: var(--accent); }
+    .card .icon { font-size: 2rem; }
+    .card .title { font-size: 1.05rem; font-weight: 700; }
+    .card .sub { font-size: 0.88rem; color: var(--muted); }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
     .dtc-item {
-      background: #0f172a; border-right: 4px solid var(--danger); padding: 10px 12px;
-      border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-right: 4px solid var(--warn);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      text-align: right;
     }
-    .dtc-code { font-weight: 800; color: #fca5a5; direction: ltr; }
-    .bot-box {
-      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
-      padding: 12px; margin-top: 12px; white-space: pre-line; line-height: 1.65;
+    .dtc-item.high, .dtc-item.critical { border-right-color: var(--danger); }
+    .dtc-item.low { border-right-color: var(--accent); }
+
+    .report-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-top: 14px;
+      line-height: 1.75;
     }
-    .status-note { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+
+    .status-bar {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+
     @media print {
+      .topbar, .no-print { display: none !important; }
       body { background: #fff; color: #000; }
-      .no-print, .topbar { display: none !important; }
-      .panel, .dtc-item, .bot-box { background: #fff; color: #000; border-color: #cbd5e1; }
+      .report-box, .card, .dtc-item {
+        background: #fff;
+        color: #000;
+        border-color: #ccc;
+      }
     }
   </style>
 </head>
 <body>
-
-  <div class="topbar">
-    <div class="title" id="brandTitle">شَخّاص الكورولا — DiagHass</div>
-    <div class="row no-print" style="margin:0;">
-      <select id="langSelect" onchange="applyLang()" style="min-width:140px;">
-        <option value="hass" selected>حسّانية / العربية</option>
+  <header class="topbar">
+    <div class="brand">
+      <strong id="appTitle">شخّاص تويوتا كورولا — DiagHass</strong>
+      <span id="appSubtitle">Toyota Corolla 2014 & 2017 • P / B / C / U</span>
+    </div>
+    <div class="controls">
+      <button type="button" class="ghost" id="btnDataModal" onclick="openDataModal()">البيانات والربط</button>
+      <select id="langSelect" aria-label="Language" onchange="setLanguage(this.value)">
+        <option value="ar">العربية الفصحى</option>
         <option value="fr">Français</option>
       </select>
     </div>
-  </div>
+  </header>
 
-  <div class="container">
-    <div id="home" class="screen active">
-      <h2 id="h_home">الواجهة الرئيسية</h2>
-      <div class="grid-menu">
-        <div class="tile" onclick="go('vehicle')">
+  <main class="container">
+    <!-- الرئيسية -->
+    <section id="view-home" class="view active">
+      <div class="section-head">
+        <h2 id="homeHeading">الواجهة الرئيسية</h2>
+        <span id="activeVehicleBadge" class="status-bar"></span>
+      </div>
+      <div class="grid">
+        <div class="card clickable" onclick="goView('vehicle')">
           <div class="icon">🚗</div>
-          <div id="t_diag">اختيار الطوموبيل<br><small>Toyota Corolla 2015</small></div>
+          <div class="title" id="cardVehicleTitle">اختيار المركبة</div>
+          <div class="sub" id="cardVehicleSub">Corolla 2014 / 2017</div>
         </div>
-        <div class="tile" onclick="go('scan')">
+        <div class="card clickable" onclick="goView('scan')">
           <div class="icon">🔍</div>
-          <div id="t_scan">شخّص أوتوماتيك<br><small>Auto Scan</small></div>
+          <div class="title" id="cardScanTitle">فحص تلقائي</div>
+          <div class="sub" id="cardScanSub">Auto Scan (P, B, C, U)</div>
         </div>
-        <div class="tile" onclick="go('results')">
-          <div class="icon">🤖</div>
-          <div id="t_ai">تقرير الذكاء و PDF<br><small>للميكانيكي</small></div>
+        <div class="card clickable" onclick="goView('report')">
+          <div class="icon">📄</div>
+          <div class="title" id="cardReportTitle">تقرير الميكانيكي و PDF</div>
+          <div class="sub" id="cardReportSub">إرسال ومشاركة التقرير</div>
         </div>
-        <div class="tile" onclick="go('settings')">
+        <div class="card clickable" onclick="openDataModal()">
           <div class="icon">⚙️</div>
-          <div id="t_set">رابط Render<br><small>إعدادات الربط</small></div>
+          <div class="title" id="cardSettingsTitle">إعدادات البيانات والربط</div>
+          <div class="sub" id="cardSettingsSub">catalogs/toyota.json & Render</div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div id="vehicle" class="screen">
-      <div class="row no-print" style="justify-content: space-between;">
-        <h2 id="h_veh">معلومات الطوموبيل</h2>
-        <button class="sec" onclick="go('home')" id="b_back1">رجوع</button>
+    <!-- اختيار السيارة -->
+    <section id="view-vehicle" class="view">
+      <div class="section-head">
+        <h2 id="vehicleHeading">معلومات المركبة</h2>
+        <button type="button" class="ghost" onclick="goView('home')" id="btnBackVehicle">رجوع</button>
       </div>
-      <div class="panel">
-        <div class="row">
-          <select id="brand">
-            <option value="Toyota" selected>Toyota</option>
-            <option value="Mercedes">Mercedes</option>
-          </select>
-          <input id="model" value="Corolla" />
-          <input id="year" value="2015" />
-          <select id="fuel">
-            <option value="Essence" selected>Essence</option>
-            <option value="Diesel">Diesel</option>
-            <option value="Hybrid">Hybrid</option>
-          </select>
-        </div>
-        <div class="row">
-          <button onclick="go('scan')" id="b_next">دوز للفحص</button>
+      <div class="form-stack">
+        <label id="lblMake">الشركة المصنعة</label>
+        <input id="vehMake" value="Toyota" readonly />
+        <label id="lblModel">الطراز</label>
+        <input id="vehModel" value="Corolla" readonly />
+        <label id="lblYear">سنة الصنع</label>
+        <select id="vehYear">
+          <option value="2014">2014</option>
+          <option value="2017">2017</option>
+        </select>
+        <label id="lblEngine">المحرك / الفئة</label>
+        <select id="vehEngine">
+          <option value="Essence (1.6L / 1.8L)">Essence (1.6L / 1.8L)</option>
+          <option value="Hybrid">Hybrid</option>
+          <option value="Diesel (D-4D)">Diesel (D-4D)</option>
+        </select>
+        <div class="row-actions">
+          <button type="button" class="primary" onclick="saveVehicleAndScan()" id="btnProceedScan">اعتماد والانتقال للفحص</button>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div id="scan" class="screen">
-      <div class="row no-print" style="justify-content: space-between;">
-        <h2 id="h_scan">الفحص</h2>
-        <button class="sec" onclick="go('vehicle')" id="b_back2">رجوع</button>
+    <!-- الفحص التلقائي -->
+    <section id="view-scan" class="view">
+      <div class="section-head">
+        <h2 id="scanHeading">فحص تلقائي للأكواد</h2>
+        <button type="button" class="ghost" onclick="goView('home')" id="btnBackScan">رجوع</button>
       </div>
-      <div class="grid-menu">
-        <div class="tile" onclick="go('results')">
-          <div class="icon">⚡</div>
-          <div id="t_autoscan">فحص شامل للأكواد</div>
+      <div class="card">
+        <div class="icon">⚡</div>
+        <div class="title" id="scanCardTitle">فحص شامل لأنظمة المركبة</div>
+        <div class="sub" id="scanCardSub">قراءة الأكواد المتاحة من الكتالوج المحلي أو إدخالها يدوياً</div>
+        <div class="row-actions">
+          <button type="button" class="primary" onclick="runAutoScan()" id="btnRunScan">بدء الفحص</button>
+          <button type="button" class="ghost" onclick="goView('report')" id="btnOpenReportFromScan">عرض التقرير</button>
         </div>
       </div>
-    </div>
+      <div id="scanPreview" class="report-box" style="display:none;"></div>
+    </section>
 
-    <div id="results" class="screen">
-      <div class="row no-print" style="justify-content: space-between;">
-        <h2 id="h_res">الأكواد والتقرير</h2>
-        <div>
-          <button class="sec" onclick="go('scan')" id="b_back3">رجوع</button>
-          <button onclick="window.print()" id="b_pdf">PDF للميكانيكي</button>
+    <!-- الأكواد والتقرير -->
+    <section id="view-report" class="view">
+      <div class="section-head">
+        <h2 id="reportHeading">الأكواد والتقرير الميكانيكي</h2>
+        <div class="row-actions no-print">
+          <button type="button" class="success" onclick="window.print()" id="btnPrintPdf">تصدير / طباعة PDF</button>
+          <button type="button" class="primary" onclick="shareReport()" id="btnShareReport">إرسال التقرير</button>
+          <button type="button" class="ghost" onclick="goView('home')" id="btnBackReport">رجوع</button>
         </div>
       </div>
-      <div class="panel">
-        <div id="carSummary" style="font-weight:700; color:var(--accent);">Toyota Corolla 2015 — Essence</div>
-        <div class="status-note" id="catalogStatus">جاري تحميل catalogs/toyota.json...</div>
-        <ul class="dtc-list" id="dtcList">
-          <li class="dtc-item">
-            <div><span class="dtc-code">P0217</span> : <span class="desc" data-code="P0217"></span></div>
-            <button class="no-print" onclick="askBot('P0217')" id="b_an1">شخّص</button>
-          </li>
-          <li class="dtc-item">
-            <div><span class="dtc-code">P0220</span> : <span class="desc" data-code="P0220"></span></div>
-            <button class="no-print" onclick="askBot('P0220')" id="b_an2">شخّص</button>
-          </li>
-        </ul>
-        <div class="row no-print">
-          <input id="manualCode" placeholder="P0171 أو اسم ECU / DID" />
-          <button onclick="addCode()" id="b_add">زيد كود</button>
-        </div>
-        <div class="bot-box" id="botReply"></div>
-      </div>
-    </div>
 
-    <div id="settings" class="screen">
-      <div class="row no-print" style="justify-content: space-between;">
-        <h2 id="h_set">ربط الشات بوت (Render)</h2>
-        <button class="sec" onclick="go('home')" id="b_back4">رجوع</button>
-      </div>
-      <div class="panel">
-        <div class="row">
-          <input id="renderUrl" placeholder="https://your-bot.onrender.com/api/diagnose" />
-          <button onclick="saveRenderUrl()" id="b_saveUrl">حفظ الرابط</button>
+      <div class="status-bar" id="catalogStatus">جاري تحميل الكتالوج...</div>
+
+      <div id="dtcList"></div>
+
+      <div class="form-stack no-print" style="margin-top:14px;">
+        <div class="row-actions" style="margin-top:0;">
+          <input id="manualCodeInput" placeholder="مثال: P0300 أو C1201 أو U0100" style="flex:1; min-width:200px;" />
+          <button type="button" class="primary" onclick="addManualCode()" id="btnAddCode">إضافة كود</button>
         </div>
-        <div class="status-note" id="urlStatus">ملف الكتالوج المرتبط: catalogs/toyota.json</div>
+      </div>
+
+      <div class="report-box" id="mechanicReport"></div>
+    </section>
+  </main>
+
+  <!-- نافذة البيانات والربط -->
+  <div class="modal-backdrop" id="dataModal" onclick="closeDataModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="section-head">
+        <h3 id="modalTitle" style="margin:0;">البيانات والربط</h3>
+        <button type="button" class="ghost" onclick="closeDataModal()">✕</button>
+      </div>
+      <div class="form-stack">
+        <label id="lblCatalogPath">مسار ملف الكتالوج (JSON)</label>
+        <input id="catalogPathInput" value="./catalogs/toyota.json" />
+        <label id="lblBackendUrl">رابط الخادم (اختياري — Render / Node.js)</label>
+        <input id="backendUrlInput" placeholder="https://your-service.onrender.com" />
+        <div class="row-actions">
+          <button type="button" class="primary" onclick="applyDataSettings()" id="btnSaveSettings">حفظ وإعادة التحميل</button>
+          <button type="button" class="ghost" onclick="copyReportText()" id="btnCopyText">نسخ نص التقرير</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <script src="script.js"></script>
   <script>
-    const CATALOG_PATH = 'catalogs/toyota.json';
-    let toyotaCatalog = null;
+    const FALLBACK_CODES = [
+      {
+        code: "P0300",
+        class: "P",
+        severity: "high",
+        title: "Random/Multiple Cylinder Misfire Detected",
+        symptoms: ["اهتزاز المحرك", "وميض لمبة الفحص", "ضعف العزم"],
+        check_steps: ["فحص شمعات الإشعال وملفات الاشتعال", "التحقق من ضغط الوقود وتسرب الهواء"]
+      },
+      {
+        code: "P0420",
+        class: "P",
+        severity: "medium",
+        title: "Catalyst System Efficiency Below Threshold (Bank 1)",
+        symptoms: ["إضاءة لمبة الفحص", "ضعف كفاءة العادم"],
+        check_steps: ["فحص تسربات العادم", "مقارنة قراءات حساسات الأكسجين الأمامي والخلفي"]
+      },
+      {
+        code: "C1201",
+        class: "C",
+        severity: "medium",
+        title: "Engine Control System Malfunction",
+        symptoms: ["إضاءة مؤشرات VSC / TRAC مع لمبة المحرك"],
+        check_steps: ["فحص أكواد المحرك P أولاً ومعالجتها"]
+      },
+      {
+        code: "U0100",
+        class: "U",
+        severity: "high",
+        title: "Lost Communication With ECM/PCM A",
+        symptoms: ["عدم التشغيل أو تعدد التحذيرات"],
+        check_steps: ["فحص فيوزات EFI والبطارية ومقاومة شبكة CAN"]
+      }
+    ];
 
     const I18N = {
-      hass: {
-        dir: 'rtl', lang: 'ar',
-        title: 'شَخّاص الكورولا — DiagHass',
-        home: 'الواجهة الرئيسية', diag: 'اختيار الطوموبيل', scan: 'شخّص أوتوماتيك',
-        ai: 'تقرير الذكاء و PDF', set: 'رابط Render', veh: 'معلومات الطوموبيل',
-        back: 'رجوع', next: 'دوز للفحص', autoscan: 'فحص شامل للأكواد',
-        res: 'الأكواد والتقرير', pdf: 'PDF للميكانيكي', analyze: 'شخّص', add: 'زيد كود',
-        saveUrl: 'حفظ الرابط', urlSaved: 'تم حفظ رابط Render محليًا.',
-        ready: 'ختر كود واضغط "شخّص" باش يخرج لك التقرير للميكانيكي.',
-        catalogOk: 'تم تحميل كتالوج تويوتا (catalogs/toyota.json) بنجاح.',
-        catalogFallback: 'تعذر تحميل catalogs/toyota.json — يتم استخدام البيانات المحلية.',
-        codes: {
-          P0217: 'الموتور سخون ياسر — شوف المراوح والترموستات والماء',
-          P0220: 'حساس الدواسة/الخانق فيه خلل'
-        }
+      ar: {
+        dir: "rtl",
+        appTitle: "شخّاص تويوتا كورولا — DiagHass",
+        homeHeading: "الواجهة الرئيسية",
+        cardVehicleTitle: "اختيار المركبة",
+        cardScanTitle: "فحص تلقائي",
+        cardReportTitle: "تقرير الميكانيكي و PDF",
+        cardSettingsTitle: "إعدادات البيانات والربط",
+        btnDataModal: "البيانات والربط",
+        vehicleHeading: "معلومات المركبة",
+        scanHeading: "فحص تلقائي للأكواد",
+        reportHeading: "الأكواد والتقرير الميكانيكي",
+        btnPrintPdf: "تصدير / طباعة PDF",
+        btnShareReport: "إرسال التقرير",
+        btnAddCode: "إضافة كود",
+        btnRunScan: "بدء الفحص",
+        back: "رجوع",
+        loadedFrom: (n, path) => `تم تحميل ${n} كوداً من ${path}`,
+        fallbackMsg: "تعذر تحميل ملف JSON الخارجي؛ تم تفعيل القائمة الاحتياطية المؤقتة."
       },
       fr: {
-        dir: 'ltr', lang: 'fr',
-        title: 'DiagHass — Corolla 2015',
-        home: 'Accueil', diag: 'Choisir véhicule', scan: 'Auto Scan',
-        ai: 'Rapport IA & PDF', set: 'Lien Render', veh: 'Infos véhicule',
-        back: 'Retour', next: 'Scanner', autoscan: 'Scan complet des codes',
-        res: 'Codes & Rapport', pdf: 'PDF mécano', analyze: 'Analyser', add: 'Ajouter',
-        saveUrl: 'Enregistrer', urlSaved: 'Lien Render enregistré localement.',
-        ready: 'Sélectionnez un code puis cliquez sur Analyser pour le rapport PDF.',
-        catalogOk: 'Catalogue Toyota (catalogs/toyota.json) chargé.',
-        catalogFallback: 'Impossible de charger catalogs/toyota.json — repli local.',
-        codes: {
-          P0217: 'Surchauffe moteur — vérifier ventilateurs, thermostat et liquide',
-          P0220: 'Capteur position papillon / pédale B'
-        }
+        dir: "ltr",
+        appTitle: "Diagnostic Toyota Corolla — DiagHass",
+        homeHeading: "Accueil",
+        cardVehicleTitle: "Choix du véhicule",
+        cardScanTitle: "Diagnostic automatique",
+        cardReportTitle: "Rapport mécanicien & PDF",
+        cardSettingsTitle: "Données & Connexion",
+        btnDataModal: "Données",
+        vehicleHeading: "Informations véhicule",
+        scanHeading: "Auto Scan DTC",
+        reportHeading: "Codes & Rapport mécanicien",
+        btnPrintPdf: "Exporter / Imprimer PDF",
+        btnShareReport: "Envoyer le rapport",
+        btnAddCode: "Ajouter code",
+        btnRunScan: "Lancer le scan",
+        back: "Retour",
+        loadedFrom: (n, path) => `${n} codes chargés depuis ${path}`,
+        fallbackMsg: "Catalogue externe indisponible ; secours local activé."
       }
     };
 
-    function flattenCatalogItems(data) {
-      if (!data) return [];
-      const items = [];
-      if (Array.isArray(data.ecus)) {
-        for (const ecu of data.ecus) {
-          const ecuName = ecu.name || ecu.id || 'ECU';
-          if (Array.isArray(ecu.dids)) {
-            for (const d of ecu.dids) {
-              items.push({
-                code: String(d.did || d.code || d.name || '').trim(),
-                name: d.name || '',
-                description: d.description || '',
-                ecu: ecuName
-              });
-            }
-          }
-          if (Array.isArray(ecu.dtcs)) {
-            for (const c of ecu.dtcs) {
-              items.push({
-                code: String(c.code || c.did || c.name || '').trim(),
-                name: c.name || '',
-                description: c.description || '',
-                ecu: ecuName
-              });
-            }
-          }
-        }
-      }
-      return items;
-    }
+    let state = {
+      lang: "ar",
+      year: "2014",
+      engine: "Essence (1.6L / 1.8L)",
+      catalogPath: "./catalogs/toyota.json",
+      backendUrl: "",
+      catalog: [],
+      detected: ["P0300", "C1201"]
+    };
 
-    async function loadToyotaCatalog() {
-      const l = langSelect.value;
-      try {
-        const res = await fetch(CATALOG_PATH);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        toyotaCatalog = await res.json();
-        catalogStatus.textContent = I18N[l].catalogOk;
-        refreshDescriptions();
-      } catch (_) {
-        catalogStatus.textContent = I18N[l].catalogFallback;
-      }
-    }
-
-    function lookupInCatalog(query) {
-      const q = query.trim().toUpperCase();
-      const items = flattenCatalogItems(toyotaCatalog);
-      return items.find(item =>
-        item.code.toUpperCase() === q ||
-        String(item.name).toUpperCase().includes(q)
-      ) || null;
-    }
-
-    function getCodeDescription(code) {
-      const l = langSelect.value;
-      const hit = lookupInCatalog(code);
-      if (hit) {
-        const parts = [hit.name, hit.description, hit.ecu ? `ECU: ${hit.ecu}` : ''].filter(Boolean);
-        return parts.join(' — ') || code;
-      }
-      return I18N[l].codes[code] || code;
-    }
-
-    function refreshDescriptions() {
-      document.querySelectorAll('.desc').forEach(el => {
-        el.textContent = getCodeDescription(el.dataset.code);
-      });
-    }
-
-    function saveRenderUrl() {
-      const l = langSelect.value;
-      localStorage.setItem('diaghass_render_url', renderUrl.value.trim());
-      urlStatus.textContent = I18N[l].urlSaved;
-    }
-
-    function applyLang() {
-      const l = document.getElementById('langSelect').value;
-      const t = I18N[l];
+    function setLanguage(lang) {
+      state.lang = lang;
+      const t = I18N[lang] || I18N.ar;
+      document.documentElement.lang = lang;
       document.documentElement.dir = t.dir;
-      document.documentElement.lang = t.lang;
-      brandTitle.textContent = t.title;
-      h_home.textContent = t.home;
-      t_diag.firstChild.textContent = t.diag;
-      t_scan.firstChild.textContent = t.scan;
-      t_ai.firstChild.textContent = t.ai;
-      t_set.firstChild.textContent = t.set;
-      h_veh.textContent = t.veh;
-      h_scan.textContent = t.scan;
-      t_autoscan.textContent = t.autoscan;
-      h_res.textContent = t.res;
-      h_set.textContent = t.set;
-      [b_back1, b_back2, b_back3, b_back4].forEach(b => b.textContent = t.back);
-      b_next.textContent = t.next;
-      b_pdf.textContent = t.pdf;
-      b_add.textContent = t.add;
-      b_saveUrl.textContent = t.saveUrl;
-      [b_an1, b_an2].forEach(b => b.textContent = t.analyze);
-      refreshDescriptions();
-      if (!botReply.textContent) botReply.textContent = t.ready;
+
+      const map = {
+        appTitle: t.appTitle,
+        homeHeading: t.homeHeading,
+        cardVehicleTitle: t.cardVehicleTitle,
+        cardScanTitle: t.cardScanTitle,
+        cardReportTitle: t.cardReportTitle,
+        cardSettingsTitle: t.cardSettingsTitle,
+        btnDataModal: t.btnDataModal,
+        vehicleHeading: t.vehicleHeading,
+        scanHeading: t.scanHeading,
+        reportHeading: t.reportHeading,
+        btnPrintPdf: t.btnPrintPdf,
+        btnShareReport: t.btnShareReport,
+        btnAddCode: t.btnAddCode,
+        btnRunScan: t.btnRunScan,
+        btnBackVehicle: t.back,
+        btnBackScan: t.back,
+        btnBackReport: t.back
+      };
+      Object.entries(map).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      });
+      renderAll();
     }
 
-    function go(id) {
-      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
-      carSummary.textContent = `${brand.value} ${model.value} ${year.value} — ${fuel.value}`;
+    function goView(name) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      const target = document.getElementById("view-" + name);
+      if (target) target.classList.add("active");
     }
 
-    function addCode() {
-      const code = manualCode.value.trim().toUpperCase();
+    function openDataModal() {
+      document.getElementById("catalogPathInput").value = state.catalogPath;
+      document.getElementById("backendUrlInput").value = state.backendUrl;
+      document.getElementById("dataModal").classList.add("open");
+    }
+
+    function closeDataModal(e) {
+      if (!e || e.target.id === "dataModal") {
+        document.getElementById("dataModal").classList.remove("open");
+      }
+    }
+
+    async function applyDataSettings() {
+      state.catalogPath = document.getElementById("catalogPathInput").value.trim() || "./catalogs/toyota.json";
+      state.backendUrl = document.getElementById("backendUrlInput").value.trim();
+      closeDataModal();
+      await loadCatalog();
+    }
+
+    async function loadCatalog() {
+      const statusEl = document.getElementById("catalogStatus");
+      const t = I18N[state.lang] || I18N.ar;
+      try {
+        const res = await fetch(state.catalogPath, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const codes = Array.isArray(data) ? data : (data.codes || []);
+        state.catalog = codes.length ? codes : FALLBACK_CODES;
+        statusEl.textContent = t.loadedFrom(state.catalog.length, state.catalogPath);
+      } catch (_) {
+        state.catalog = FALLBACK_CODES;
+        statusEl.textContent = t.fallbackMsg;
+      }
+      renderAll();
+    }
+
+    function saveVehicleAndScan() {
+      state.year = document.getElementById("vehYear").value;
+      state.engine = document.getElementById("vehEngine").value;
+      renderAll();
+      goView("scan");
+    }
+
+    function runAutoScan() {
+      const sample = state.catalog.slice(0, 3).map(c => c.code);
+      if (sample.length) state.detected = sample;
+      const preview = document.getElementById("scanPreview");
+      preview.style.display = "block";
+      preview.innerHTML = `<strong>Toyota Corolla ${state.year} (${state.engine})</strong><br/>الأكواد المرصودة: ${state.detected.join("، ")}`;
+      renderAll();
+    }
+
+    function addManualCode() {
+      const input = document.getElementById("manualCodeInput");
+      const code = input.value.trim().toUpperCase();
       if (!code) return;
-      const l = langSelect.value;
-      const desc = getCodeDescription(code);
-      const li = document.createElement('li');
-      li.className = 'dtc-item';
-      li.innerHTML = `<div><span class="dtc-code">${code}</span> : <span class="desc" data-code="${code}">${desc}</span></div>
-                      <button class="no-print" onclick="askBot('${code}')">${I18N[l].analyze}</button>`;
-      dtcList.prepend(li);
-      manualCode.value = '';
-      askBot(code);
+      if (!state.detected.includes(code)) state.detected.push(code);
+      input.value = "";
+      renderAll();
     }
 
-    async function askBot(code) {
-      const l = langSelect.value;
-      const baseDesc = getCodeDescription(code);
-      const url = renderUrl.value.trim();
-      botReply.textContent = l === 'fr' ? `Analyse de ${code}...` : `جاري تشخيص ${code}...`;
-
-      if (url) {
-        try {
-          const r = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ lang: l, car: carSummary.textContent, code, baseDesc, catalog: CATALOG_PATH })
-          });
-          const d = await r.json();
-          if (d?.reply) { botReply.textContent = d.reply; return; }
-        } catch (_) {}
-      }
-
-      if (typeof searchDTC === 'function' && toyotaCatalog) {
-        try {
-          const scriptResult = await searchDTC(code);
-          if (scriptResult && !scriptResult.includes('لم يتم العثور') && !scriptResult.includes('تعذر قراءة')) {
-            botReply.textContent = l === 'fr'
-              ? `Rapport (${carSummary.textContent}) — ${code}\n${scriptResult}`
-              : `تقرير (${carSummary.textContent}) — ${code}\n${scriptResult}`;
-            return;
-          }
-        } catch (_) {}
-      }
-
-      botReply.textContent = l === 'fr'
-        ? `Rapport (${carSummary.textContent}) — ${code}\n${baseDesc}\nVérifier les données en direct avant remplacement.`
-        : `تقرير (${carSummary.textContent}) — ${code}\n${baseDesc}\nتأكّد من القراءات الحية قبل تبديل أي قطعة.`;
+    function findCode(code) {
+      return state.catalog.find(item => String(item.code).toUpperCase() === code) || {
+        code,
+        class: code[0] || "P",
+        severity: "medium",
+        title: "كود غير مدرج في الكتالوج الحالي — يلزم فحص بجهاز تشخيص متخصص",
+        symptoms: ["تحقق من لوحة العدادات والقراءات الحية"],
+        check_steps: ["راجع دليل الصيانة الخاص بـ Toyota Corolla " + state.year]
+      };
     }
 
-    const savedUrl = localStorage.getItem('diaghass_render_url');
-    if (savedUrl) renderUrl.value = savedUrl;
-    applyLang();
-    loadToyotaCatalog();
+    function buildReportText() {
+      const lines = [
+        `تقرير فحص — Toyota Corolla ${state.year} (${state.engine})`,
+        `التاريخ: ${new Date().toISOString().slice(0, 10)}`,
+        "----------------------------------------"
+      ];
+      state.detected.forEach(code => {
+        const info = findCode(code);
+        lines.push(`${info.code} | ${info.title}`);
+        lines.push(`الأعراض: ${(info.symptoms || []).join(" - ")}`);
+        lines.push(`خطوات الفحص: ${(info.check_steps || []).join(" - ")}`);
+        lines.push("");
+      });
+      return lines.join("\n");
+    }
+
+    async function shareReport() {
+      const text = buildReportText();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: `تقرير Corolla ${state.year}`, text });
+          return;
+        } catch (_) {}
+      }
+      copyReportText();
+    }
+
+    function copyReportText() {
+      const text = buildReportText();
+      navigator.clipboard?.writeText(text);
+      alert(state.lang === "fr" ? "Rapport copié." : "تم نسخ نص التقرير.");
+    }
+
+    function renderAll() {
+      const badge = `Toyota Corolla ${state.year} — ${state.engine}`;
+      document.getElementById("activeVehicleBadge").textContent = badge;
+      document.getElementById("appSubtitle").textContent = `${badge} • P / B / C / U`;
+
+      const listEl = document.getElementById("dtcList");
+      listEl.innerHTML = state.detected.map(code => {
+        const info = findCode(code);
+        return `
+          <div class="dtc-item ${info.severity || "medium"}">
+            <div>
+              <strong>${info.code}</strong> — ${info.title}
+              <div class="sub">${(info.check_steps || []).slice(0, 2).join(" • ")}</div>
+            </div>
+            <button type="button" class="ghost" onclick="goView('report')">تفاصيل</button>
+          </div>
+        `;
+      }).join("");
+
+      const reportEl = document.getElementById("mechanicReport");
+      reportEl.innerHTML = `
+        <strong>${badge}</strong><br/>
+        <pre style="white-space:pre-wrap; margin:10px 0 0; font-family:inherit;">${buildReportText()}</pre>
+      `;
+    }
+
+    setLanguage("ar");
+    loadCatalog();
   </script>
 </body>
 </html>
