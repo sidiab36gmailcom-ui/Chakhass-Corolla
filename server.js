@@ -1,112 +1,111 @@
+const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const DEFAULT_CATALOG_PATH = path.join(__dirname, "catalogs", "toyota.json");
+const PORT = process.env.PORT || 3000;
+const ROOT = __dirname;
 
-const SEVERITY_LABELS = {
-  critical: "خطير جداً — يجب الفحص والتوقف الفوري",
-  high: "مرتفع — يحتاج فحصاً عاجلاً",
-  medium: "متوسط — يفضل الفحص قريباً",
-  low: "منخفض — غير خطير حالياً"
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
 };
 
-function normalizeEngine(engine) {
-  const val = String(engine || "").toLowerCase();
-  if (val.includes("hybrid")) return "hybrid";
-  if (val.includes("diesel") || val.includes("d-4d")) return "diesel";
-  return "essence";
+function findToyotaCatalog() {
+  const candidates = [
+    path.join(ROOT, "catalogue.toyota.json"),
+    path.join(ROOT, "catalogs", "toyota.json"),
+    path.join(ROOT, "catalogue", "toyota.json"),
+  ];
+
+  for (const filePath of candidates) {
+    if (fs.existsSync(filePath)) {
+      return filePath;
+    }
+  }
+  return null;
 }
 
-function loadToyotaCatalog(catalogPath = DEFAULT_CATALOG_PATH) {
-  const raw = fs.readFileSync(catalogPath, "utf8");
-  const parsed = JSON.parse(raw);
-  const codes = Array.isArray(parsed)
-    ? parsed
-    : Array.isArray(parsed.codes)
-    ? parsed.codes
-    : [];
-
-  return {
-    metadata: parsed.metadata || { make: "Toyota", model_years: [2014, 2017] },
-    codes
-  };
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(payload));
 }
 
-function isCodeCompatibleWithVehicle(item, yearNum, engineKey) {
-  const years = Array.isArray(item.model_years) ? item.model_years : [2014, 2017];
-  const yearMatch = !yearNum || years.includes(yearNum);
-  if (!yearMatch) return false;
+function serveFile(res, filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || "application/octet-stream";
 
-  const systemText = `${item.system || ""} ${item.title || ""}`.toLowerCase();
-  const isHybridOnly = systemText.includes("hybrid");
-
-  if (engineKey === "diesel" && isHybridOnly) return false;
-  if (engineKey === "essence" && isHybridOnly) return false;
-  return true;
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      sendJson(res, 500, { error: "تعذر قراءة الملف" });
+      return;
+    }
+    res.writeHead(200, { "Content-Type": contentType });
+    res.end(data);
+  });
 }
 
-function buildMechanicReport({ year = "2014", engine = "Essence (1.6L / 1.8L)", codes = [], catalogPath }) {
-  const yearNum = Number(year) === 2017 ? 2017 : 2014;
-  const engineKey = normalizeEngine(engine);
-  const { metadata, codes: catalog } = loadToyotaCatalog(catalogPath);
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
 
-  const requested = (Array.isArray(codes) ? codes : [])
-    .map((c) => String(c || "").trim().toUpperCase())
-    .filter(Boolean);
+  // نقطة فحص جاهزية الخادم على Render
+  if (urlPath === "/health") {
+    return sendJson(res, 200, { ok: true });
+  }
 
-  const items = requested.map((code) => {
-    const found = catalog.find((item) => String(item.code || "").toUpperCase() === code);
-    if (!found) {
-      return {
-        code,
-        found_in_catalog: false,
-        compatible_with_vehicle: false,
-        severity: "medium",
-        severity_label: SEVERITY_LABELS.medium,
-        problem: `الكود ${code} غير موجود في كتالوج تويوتا (2014/2017) الحالي.`,
-        causes: ["كود خاص بفئة أو سوق غير مدرج في الملف المحلي"],
-        fix_steps: ["يلزم فحص بجهاز Techstream أو مراجعة دليل الصيانة الخاص بالمركبة"]
-      };
+  // مسار API لقراءة كتالوج تويوتا
+  if (urlPath === "/api/catalogue/toyota" || urlPath === "/api/catalogs/toyota") {
+    const catalogPath = findToyotaCatalog();
+    if (!catalogPath) {
+      return sendJson(res, 404, { error: "ملف كتالوج تويوتا غير موجود" });
     }
 
-    const compatible = isCodeCompatibleWithVehicle(found, yearNum, engineKey);
-    const severity = found.severity || "medium";
+    try {
+      const raw = fs.readFileSync(catalogPath, "utf8");
+      const parsed = JSON.parse(raw);
+      return sendJson(res, 200, parsed);
+    } catch (err) {
+      return sendJson(res, 500, { error: "صيغة JSON في ملف الكتالوج غير سليمة" });
+    }
+  }
 
-    return {
-      code: found.code,
-      class: found.class || code[0] || "P",
-      system: found.system || "General",
-      found_in_catalog: true,
-      compatible_with_vehicle: compatible,
-      compatibility_note: compatible
-        ? `متوافق مع Toyota Corolla ${yearNum} (${engine})`
-        : `تنبيه: هذا الكود يخص أنظمة Hybrid ولا ينطبق عادةً على فئة ${engine} في موديل ${yearNum}.`,
-      severity,
-      severity_label: SEVERITY_LABELS[severity] || SEVERITY_LABELS.medium,
-      problem: found.title || "عطل مسجل في وحدة التحكم",
-      symptoms: found.symptoms || [],
-      causes: found.causes || [],
-      fix_steps: found.check_steps || []
-    };
-  });
+  // تحديد الملف المطلوب من الجذر
+  const safeRelative = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
+  const fullPath = path.resolve(ROOT, safeRelative);
 
-  return {
-    vehicle: {
-      make: "Toyota",
-      model: "Corolla",
-      year: yearNum,
-      engine,
-      engine_key: engineKey
-    },
-    catalog_total: catalog.length,
-    generated_at: new Date().toISOString(),
-    metadata,
-    count: items.length,
-    items
-  };
-}
+  // منع الخروج خارج مجلد المشروع
+  if (!fullPath.startsWith(ROOT)) {
+    return sendJson(res, 403, { error: "وصول غير مسموح" });
+  }
 
-module.exports = {
-  loadToyotaCatalog,
-  buildMechanicReport
-};
+  if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
+    return serveFile(res, fullPath);
+  }
+
+  // دعم مسار بديل إذا كان الكتالوج يُطلب مباشرة كملف
+  if (urlPath.endsWith("toyota.json")) {
+    const catalogPath = findToyotaCatalog();
+    if (catalogPath) {
+      return serveFile(res, catalogPath);
+    }
+  }
+
+  // الرجوع إلى index.html للواجهات
+  const indexPath = path.join(ROOT, "index.html");
+  if (fs.existsSync(indexPath)) {
+    return serveFile(res, indexPath);
+  }
+
+  sendJson(res, 404, { error: "الصفحة غير موجودة" });
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server running on port ${PORT}`);
+});
