@@ -377,6 +377,7 @@
         <input id="backendUrlInput" placeholder="https://chakhass-corolla-1.onrender.com" />
         <div class="row-actions">
           <button type="button" class="primary" onclick="applyDataSettings()">حفظ وإعادة التحميل</button>
+          <button type="button" class="ghost" onclick="clearToyotaClientCacheAndReload()">تصفية الكاش القديم</button>
           <button type="button" class="ghost" onclick="copyReportText()">نسخ نص التقرير</button>
         </div>
       </div>
@@ -384,6 +385,196 @@
   </div>
 
   <script>
+    // --- منطق الكتالوج والتشخيص (مدمج من script.js) ---
+    let dtcDatabase = [];
+
+    const TOYOTA_STATE = {
+      year: "2017",
+      engine: "Hybrid",
+      catalogUrl: "/catalogue/toyota.json",
+      apiCatalogUrl: "/api/catalog",
+      apiDiagnoseUrl: "/api/diagnose",
+    };
+
+    function buildCatalogQuery(year = TOYOTA_STATE.year, engine = TOYOTA_STATE.engine) {
+      const params = new URLSearchParams({
+        year: String(year || "2017"),
+        engine: String(engine || "Hybrid"),
+      });
+      return `?${params.toString()}`;
+    }
+
+    function getApiBase() {
+      const base = String(state.backendUrl || "").trim().replace(/\/+$/, "");
+      return base;
+    }
+
+    async function loadToyotaDTCs(options = {}) {
+      const year = String(options.year ?? TOYOTA_STATE.year);
+      const engine = String(options.engine ?? TOYOTA_STATE.engine);
+      TOYOTA_STATE.year = year;
+      TOYOTA_STATE.engine = engine;
+
+      const base = getApiBase();
+      const fetchOpts = {
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+        },
+      };
+
+      // 1) المحاولة الأساسية: مسار الخادم المفلتر حسب السنة والمحرك
+      try {
+        const apiRes = await fetch(
+          `${base}${TOYOTA_STATE.apiCatalogUrl}${buildCatalogQuery(year, engine)}`,
+          fetchOpts
+        );
+        if (apiRes.ok) {
+          const apiData = await apiRes.json();
+          if (Array.isArray(apiData.codes) && apiData.codes.length > 0) {
+            dtcDatabase = apiData.codes;
+            return dtcDatabase;
+          }
+        }
+      } catch (_) {}
+
+      // 2) المسارات المباشرة المعتمدة في server.js
+      const rawPath = String(state.catalogPath || "/catalogue/toyota.json").trim();
+      const normalizedRawPath = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
+      const endpoints = [
+        `${base}${normalizedRawPath}`,
+        `${base}/catalogue/toyota.json`,
+        `${base}/api/catalogue/toyota`,
+        "./catalogs/toyota.json",
+      ];
+
+      let lastError = null;
+      for (const endpoint of endpoints) {
+        try {
+          const res = await fetch(endpoint, fetchOpts);
+          if (!res.ok) {
+            lastError = new Error(`HTTP ${res.status} من ${endpoint}`);
+            continue;
+          }
+          const data = await res.json();
+          const codes = Array.isArray(data)
+            ? data
+            : Array.isArray(data.codes)
+            ? data.codes
+            : [];
+
+          if (codes.length > 0) {
+            dtcDatabase = codes;
+            TOYOTA_STATE.catalogUrl = endpoint;
+            return dtcDatabase;
+          }
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      throw lastError || new Error("تعذر تحميل ملف كتالوج تويوتا من الخادم");
+    }
+
+    function findDTC(codeInput) {
+      const normalized = String(codeInput || "").trim().toUpperCase();
+      if (!normalized) return null;
+
+      const found =
+        dtcDatabase.find(
+          (item) => String(item.code || "").trim().toUpperCase() === normalized
+        ) || null;
+
+      if (!found) return null;
+
+      const isHybrid = TOYOTA_STATE.engine.toLowerCase().includes("hybrid");
+      const isHybridOnly = Boolean(found.hybrid_only);
+
+      return {
+        ...found,
+        code: normalized,
+        fix_steps: Array.isArray(found.fix_steps)
+          ? found.fix_steps
+          : Array.isArray(found.check_steps)
+          ? found.check_steps
+          : [],
+        compatible_with_vehicle: isHybridOnly ? isHybrid : true,
+      };
+    }
+
+    async function diagnoseToyotaCodes(codes = [], options = {}) {
+      const year = String(options.year ?? TOYOTA_STATE.year);
+      const engine = String(options.engine ?? TOYOTA_STATE.engine);
+      const normalizedCodes = [
+        ...new Set(
+          (Array.isArray(codes) ? codes : [])
+            .map((c) => String(c || "").trim().toUpperCase())
+            .filter(Boolean)
+        ),
+      ];
+
+      if (!normalizedCodes.length) return [];
+
+      const base = getApiBase();
+      try {
+        const res = await fetch(`${base}${TOYOTA_STATE.apiDiagnoseUrl}`, {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ year, engine, codes: normalizedCodes }),
+        });
+        if (res.ok) {
+          const report = await res.json();
+          if (Array.isArray(report.items)) {
+            return report.items;
+          }
+        }
+      } catch (_) {}
+
+      if (!dtcDatabase.length) {
+        await loadToyotaDTCs({ year, engine });
+      }
+
+      return normalizedCodes.map((code) => {
+        const found = findDTC(code);
+        if (found) {
+          return {
+            code: found.code,
+            found_in_catalog: true,
+            compatible_with_vehicle: found.compatible_with_vehicle,
+            compatibility_note: found.compatibility_note || `Toyota Corolla ${year} (${engine})`,
+            severity: found.severity || "medium",
+            problem: found.problem || found.title || "عطل مسجل",
+            causes: Array.isArray(found.causes) ? found.causes : [],
+            fix_steps: found.fix_steps,
+          };
+        }
+        return {
+          code,
+          found_in_catalog: false,
+          compatible_with_vehicle: false,
+          compatibility_note: "غير موجود في الكتالوج الحالي",
+          severity: "medium",
+          problem: `الكود ${code} غير مدرج في الكتالوج الحالي`,
+          causes: [],
+          fix_steps: ["يلزم فحص بجهاز تشخيص متخصص"],
+        };
+      });
+    }
+
+    async function clearToyotaClientCache() {
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    }
+
+    // --- منطق الواجهة والتقارير ---
     const AR_TITLES = {
       P0010: "خلل في دائرة صمام التحكم بضغط زيت التايمنغ (VVT - بنك 1)",
       P0012: "تأخر توقيت عمود الكامات عن المطلوب (بنك 1)",
@@ -410,10 +601,12 @@
       C0205: "عطل في حساس سرعة العجلة الأمامية اليسرى (ABS)",
       C1201: "تنبيه: عطل مرافق في نظام المحرك (وليس عطلاً مستقلاً في ABS)",
       C1241: "انخفاض أو ارتفاع غير طبيعي في جهد البطارية",
+      C1391: "تسرب غير طبيعي في ضغط مركم الفرامل (نظام الهايبرد)",
       U0073: "انقطاع في شبكة الاتصال بين كمبيوترات السيارة (CAN Bus)",
       U0100: "فقدان الاتصال بكمبيوتر المحرك (ECM)",
       U0129: "فقدان الاتصال بكمبيوتر الفرامل (ABS / VSC)",
-      U0155: "فقدان الاتصال بلوحة العدادات (الطبلون)"
+      U0155: "فقدان الاتصال بلوحة العدادات (الطبلون)",
+      U0293: "فقدان الاتصال بوحدة تحكم منظومة الهايبرد"
     };
 
     const SEV_LABELS = {
@@ -468,33 +661,19 @@
       await diagnoseWithBackend();
     }
 
-    function getBaseOrigin() {
-      return state.backendUrl ? state.backendUrl : "";
+    async function clearToyotaClientCacheAndReload() {
+      await clearToyotaClientCache();
+      await loadCatalogFromServerOrLocal();
+      await diagnoseWithBackend();
+      alert("تمت تصفية الكاش القديم وإعادة تحميل الكتالوج.");
     }
 
     async function loadCatalogFromServerOrLocal() {
       const statusEl = document.getElementById("catalogStatus");
-      const query = `?year=${encodeURIComponent(state.year)}&engine=${encodeURIComponent(state.engine)}`;
-      const base = getBaseOrigin();
-
       try {
-        const res = await fetch(`${base}/api/catalog${query}`, { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.codes) && data.codes.length) {
-            state.catalog = data.codes;
-            statusEl.textContent = `متصل بالخادم: ${data.codes.length} كوداً مفلتر لـ Toyota Corolla ${state.year} (${state.engine})`;
-            return;
-          }
-        }
-      } catch (_) {}
-
-      try {
-        const res = await fetch(`${base}${state.catalogPath.startsWith("/") ? "" : "/"}${state.catalogPath}`, { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        state.catalog = Array.isArray(data) ? data : (data.codes || []);
-        statusEl.textContent = `تم تحميل ${state.catalog.length} كوداً من ${state.catalogPath}`;
+        const codes = await loadToyotaDTCs({ year: state.year, engine: state.engine });
+        state.catalog = codes;
+        statusEl.textContent = `متصل بالخادم: ${codes.length} كوداً متاحاً لـ Toyota Corolla ${state.year} (${state.engine})`;
       } catch (_) {
         state.catalog = [];
         statusEl.textContent = "تعذر الوصول إلى الخادم أو ملف الكتالوج؛ تحقق من الرابط والملف.";
@@ -508,51 +687,9 @@
         return;
       }
 
-      const base = getBaseOrigin();
-      try {
-        const res = await fetch(`${base}/api/diagnose`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            year: state.year,
-            engine: state.engine,
-            codes: state.detected
-          })
-        });
-        if (res.ok) {
-          const report = await res.json();
-          if (Array.isArray(report.items)) {
-            state.reportItems = report.items;
-            renderAll();
-            return;
-          }
-        }
-      } catch (_) {}
-
-      state.reportItems = state.detected.map(code => {
-        const upper = String(code).toUpperCase();
-        const found = state.catalog.find(c => String(c.code || "").toUpperCase() === upper);
-        return found ? {
-          code: found.code,
-          found_in_catalog: true,
-          compatible_with_vehicle: found.compatible_with_vehicle !== false,
-          compatibility_note: found.compatibility_note || `Toyota Corolla ${state.year} (${state.engine})`,
-          severity: found.severity || "medium",
-          severity_label: SEV_LABELS[found.severity || "medium"],
-          problem: found.problem || found.title || "عطل مسجل",
-          causes: found.causes || [],
-          fix_steps: found.fix_steps || found.check_steps || []
-        } : {
-          code: upper,
-          found_in_catalog: false,
-          compatible_with_vehicle: false,
-          compatibility_note: "غير موجود في الكتالوج الحالي",
-          severity: "medium",
-          severity_label: SEV_LABELS.medium,
-          problem: `الكود ${upper} غير مدرج في الكتالوج الحالي`,
-          causes: [],
-          fix_steps: ["يلزم فحص بجهاز تشخيص متخصص"]
-        };
+      state.reportItems = await diagnoseToyotaCodes(state.detected, {
+        year: state.year,
+        engine: state.engine,
       });
       renderAll();
     }
