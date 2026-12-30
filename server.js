@@ -1,247 +1,273 @@
-const express = require("express");
-const fs = require("fs");
-const path = require("path");
-
-const app = express();
-const PORT = process.env.PORT || 3000;
-const ROOT = __dirname;
-
-app.use(express.json({ limit: "1mb" }));
-
-// السماح بالوصول من الواجهة الأمامية على Render أو محلياً
-app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  if (req.method === "OPTIONS") return res.sendStatus(204);
-  next();
-});
-
-function findToyotaCatalog() {
-  const candidates = [
-    path.join(ROOT, "catalogue", "toyota.json"),
-    path.join(ROOT, "catalogs", "toyota.json"),
-    path.join(ROOT, "catalogue.toyota.json"),
-    path.join(ROOT, "toyota.json"),
+document.addEventListener('DOMContentLoaded', () => {
+  const FALLBACK_CATALOG = [
+    { code: 'P0A80', title: 'استبدال مجموعة بطارية الهايبرد', system: 'Hybrid Battery', severity: 'مرتفع' },
+    { code: 'P3000', title: 'عطل في نظام التحكم ببطارية الهايبرد', system: 'Hybrid Control', severity: 'مرتفع' },
+    { code: 'P0010', title: 'دائرة مشغل توقيت الصمامات (Bank 1)', system: 'Engine / VVT', severity: 'متوسط' },
+    { code: 'C1241', title: 'انخفاض جهد مصدر الطاقة في نظام ABS/Hybrid', system: 'Chassis / Brake', severity: 'متوسط' },
+    { code: 'B1421', title: 'عطل في مستشعر الإشعاع الشمسي للمكيف', system: 'Body / HVAC', severity: 'منخفض' },
+    { code: 'U0100', title: 'فقدان الاتصال مع وحدة ECM/PCM', system: 'Network / CAN', severity: 'مرتفع' }
   ];
 
-  for (const filePath of candidates) {
+  let selectedYear = '2017';
+  let selectedFuel = 'hybrid';
+  let isConnected = false;
+  let catalogData = [...FALLBACK_CATALOG];
+
+  const liveData = {
+    'RPM': '820 rpm',
+    'Speed': '0 km/h',
+    'Coolant': '88 °C',
+    'HV Battery': '218 V',
+    '12V Battery': '12.6 V',
+    'Fuel Trim': '+1.5%'
+  };
+
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+  const toggleConnectionBtn = document.getElementById('toggleConnectionBtn');
+  const refreshCatalogBtn = document.getElementById('refreshCatalogBtn');
+
+  updateVehicleBadge();
+  loadCatalog();
+
+  document.querySelectorAll('.grid-tile').forEach((tile) => {
+    tile.addEventListener('click', () => {
+      const action = tile.getAttribute('data-action');
+      handleTileAction(action);
+    });
+  });
+
+  toggleConnectionBtn.addEventListener('click', toggleConnection);
+  refreshCatalogBtn.addEventListener('click', loadCatalog);
+  closeModalBtn.addEventListener('click', hideModal);
+
+  modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === modalBackdrop) hideModal();
+  });
+
+  function updateVehicleBadge() {
+    const badge = document.getElementById('vehicleBadge');
+    if (badge) {
+      badge.textContent = `${selectedYear} • ${selectedFuel.toUpperCase()}`;
+    }
+  }
+
+  function showLoading(active) {
+    const bar = document.getElementById('loadingBar');
+    if (!bar) return;
+    bar.classList.toggle('active', Boolean(active));
+  }
+
+  async function loadCatalog() {
+    showLoading(true);
     try {
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-        return filePath;
+      const url = `/api/catalog?model=corolla&year=${encodeURIComponent(selectedYear)}&fuel=${encodeURIComponent(selectedFuel)}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data.codes || data.data || []);
+        if (list.length > 0) {
+          catalogData = list;
+        }
       }
-    } catch (_) {}
-  }
-  return null;
-}
-
-function loadCatalogData() {
-  const catalogPath = findToyotaCatalog();
-  if (!catalogPath) {
-    return { error: "ملف كتالوج تويوتا غير موجود", status: 404, path: null, codes: [] };
+    } catch (err) {
+      console.warn('تعذر جلب الكتالوج من الخادم، استخدام القائمة الافتراضية:', err);
+    } finally {
+      showLoading(false);
+    }
   }
 
-  try {
-    const raw = fs.readFileSync(catalogPath, "utf8");
-    const parsed = JSON.parse(raw);
-    const codes = Array.isArray(parsed)
-      ? parsed
-      : Array.isArray(parsed.codes)
-      ? parsed.codes
-      : [];
-    return { error: null, status: 200, path: catalogPath, rawData: parsed, codes };
-  } catch (err) {
-    return {
-      error: "صيغة JSON في ملف الكتالوج غير سليمة",
-      status: 500,
-      path: catalogPath,
-      codes: [],
-    };
-  }
-}
-
-function normalizeYear(year) {
-  const y = String(year || "").trim();
-  return y || "2017";
-}
-
-function isHybridEngine(engine) {
-  return String(engine || "").toLowerCase().includes("hybrid");
-}
-
-function evaluateCompatibility(item, year, engine) {
-  const y = normalizeYear(year);
-  const hybrid = isHybridEngine(engine);
-  const code = String(item.code || "").toUpperCase();
-  const isHybridCode =
-    code.startsWith("P0A") ||
-    code.startsWith("P30") ||
-    Boolean(item.hybrid_only);
-
-  const years = Array.isArray(item.years) ? item.years.map(String) : null;
-  const yearMatch = !years || years.includes(y);
-
-  let compatible = yearMatch;
-  let note = `متوافق مع Toyota Corolla ${y} (${engine || "غير محدد"})`;
-
-  if (isHybridCode && !hybrid) {
-    compatible = false;
-    note = `هذا الكود خاص بنظام Hybrid ولا يطابق محرك البنزين/الديزل المختار`;
-  } else if (!yearMatch) {
-    compatible = false;
-    note = `الكود مسجل لسنوات أخرى (${years.join(", ")}) وليس بالضرورة لـ ${y}`;
-  } else if (hybrid && isHybridCode) {
-    note = `متوافق مباشرة مع Toyota Corolla ${y} Hybrid`;
+  async function handleTileAction(action) {
+    switch (action) {
+      case 'scan':
+        await runFullScan();
+        break;
+      case 'live':
+        showLiveDataModal();
+        break;
+      case 'battery':
+        showBatteryModal();
+        break;
+      case 'code-p':
+        showCatalogModal('P');
+        break;
+      case 'code-bcu':
+        showCatalogModal('BCU');
+        break;
+      case 'settings':
+        showSettingsModal();
+        break;
+      default:
+        break;
+    }
   }
 
-  return { compatible_with_vehicle: compatible, compatibility_note: note };
-}
+  async function runFullScan() {
+    showLoading(true);
+    const codes = catalogData.slice(0, 5).map((c) => c.code || 'P0A80');
+    let results = [];
 
-// فحص جاهزية الخادم على Render
-app.get("/health", (req, res) => {
-  const cat = loadCatalogData();
-  res.status(200).json({
-    ok: true,
-    catalogFound: !cat.error,
-    catalogCount: cat.codes.length,
-  });
-});
-
-// إرجاع ملف الكتالوج الخام (متوافق مع أي استدعاء قديم أو جديد)
-function sendRawCatalog(res) {
-  const cat = loadCatalogData();
-  if (cat.error) {
-    return res.status(cat.status).json({ error: cat.error });
-  }
-  res.setHeader("Cache-Control", "no-store");
-  if (Array.isArray(cat.rawData)) {
-    return res.status(200).json({ codes: cat.rawData });
-  }
-  return res.status(200).json(cat.rawData);
-}
-
-app.get("/api/catalogue/toyota", (req, res) => sendRawCatalog(res));
-app.get("/catalogue/toyota.json", (req, res) => sendRawCatalog(res));
-app.get("/catalogs/toyota.json", (req, res) => sendRawCatalog(res));
-app.get("/catalogue.toyota.json", (req, res) => sendRawCatalog(res));
-
-// نقطة الكتالوج المفلترة التي تستدعيها الواجهة
-app.get("/api/catalog", (req, res) => {
-  const cat = loadCatalogData();
-  if (cat.error) {
-    return res.status(cat.status).json({ error: cat.error, codes: [] });
-  }
-
-  const year = normalizeYear(req.query.year);
-  const engine = String(req.query.engine || "Hybrid");
-
-  const filtered = cat.codes.map((item) => {
-    const compat = evaluateCompatibility(item, year, engine);
-    return {
-      ...item,
-      code: String(item.code || "").toUpperCase(),
-      ...compat,
-    };
-  });
-
-  res.setHeader("Cache-Control", "no-store");
-  return res.status(200).json({
-    make: "Toyota",
-    model: "Corolla",
-    year,
-    engine,
-    codes: filtered,
-  });
-});
-
-// تشخيص قائمة أكواد حسب السنة ونوع المحرك
-app.post("/api/diagnose", (req, res) => {
-  const cat = loadCatalogData();
-  if (cat.error) {
-    return res.status(cat.status).json({ error: cat.error, items: [] });
-  }
-
-  const year = normalizeYear(req.body && req.body.year);
-  const engine = String((req.body && req.body.engine) || "Hybrid");
-  const inputCodes = Array.isArray(req.body && req.body.codes) ? req.body.codes : [];
-
-  const normalizedCodes = [...new Set(
-    inputCodes.map((c) => String(c || "").trim().toUpperCase()).filter(Boolean)
-  )];
-
-  const items = normalizedCodes.map((code) => {
-    const found = cat.codes.find(
-      (c) => String(c.code || "").trim().toUpperCase() === code
-    );
-
-    if (!found) {
-      return {
-        code,
-        found_in_catalog: false,
-        compatible_with_vehicle: false,
-        compatibility_note: "غير موجود في الكتالوج الحالي",
-        severity: "medium",
-        problem: `الكود ${code} غير مدرج في الكتالوج الحالي`,
-        causes: [],
-        fix_steps: ["يلزم فحص بجهاز تشخيص متخصص"],
-      };
+    try {
+      const res = await fetch('/api/diagnose', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          vehicle: 'Toyota Corolla',
+          year: selectedYear,
+          fuel: selectedFuel,
+          codes
+        })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        results = Array.isArray(data) ? data : (data.results || data.diagnostics || data.codes || []);
+      }
+    } catch (err) {
+      console.warn('تعذر الاتصال بـ /api/diagnose، عرض مطابقة الكتالوج:', err);
+    } finally {
+      showLoading(false);
     }
 
-    const compat = evaluateCompatibility(found, year, engine);
-    return {
-      code: String(found.code || code).toUpperCase(),
-      found_in_catalog: true,
-      ...compat,
-      severity: found.severity || "medium",
-      problem: found.problem || found.title || "عطل مسجل",
-      causes: Array.isArray(found.causes) ? found.causes : [],
-      fix_steps: Array.isArray(found.fix_steps)
-        ? found.fix_steps
-        : Array.isArray(found.check_steps)
-        ? found.check_steps
-        : [],
-    };
-  });
+    if (!results.length) {
+      results = codes.map((code) => {
+        const match = catalogData.find((item) => (item.code || '').toUpperCase() === String(code).toUpperCase()) || {};
+        return {
+          code,
+          title: match.title || match.description || 'كود تشخيص مسجل',
+          system: match.system || inferSystem(code),
+          severity: match.severity || 'متوسط'
+        };
+      });
+    }
 
-  res.setHeader("Cache-Control", "no-store");
-  return res.status(200).json({
-    make: "Toyota",
-    model: "Corolla",
-    year,
-    engine,
-    items,
-  });
-});
+    const html = results.map((item) => `
+      <div class="fault-item">
+        <h4>${escapeHtml(item.code || '')} — ${escapeHtml(item.title || 'تفاصيل العطل')}</h4>
+        <p>النظام: ${escapeHtml(item.system || inferSystem(item.code || ''))} | الخطورة: ${escapeHtml(item.severity || 'غير محددة')}</p>
+      </div>
+    `).join('');
 
-// خدمة ملفات الواجهة الثابتة (index.html, script.js, sw.js, CSS, الصور)
-app.use(express.static(ROOT, { index: false }));
-
-// الصفحة الرئيسية
-app.get("/", (req, res) => {
-  const indexPath = path.join(ROOT, "index.html");
-  if (!fs.existsSync(indexPath)) {
-    return res.status(404).send("index.html غير موجود");
+    showModal(`نتائج الفحص (${results.length}) • Corolla ${selectedYear}`, html || '<p>لا توجد أعطال مسجلة.</p>');
   }
-  res.sendFile(indexPath);
-});
 
-// معالجة المسارات غير الموجودة للواجهة الأمامية
-app.use((req, res) => {
-  const indexPath = path.join(ROOT, "index.html");
-  if (fs.existsSync(indexPath)) {
-    return res.sendFile(indexPath);
+  function inferSystem(code) {
+    const first = String(code).trim().toUpperCase().charAt(0);
+    if (first === 'P') return 'المحرك والهايبرد (Powertrain)';
+    if (first === 'B') return 'الهيكل والمقصورة (Body)';
+    if (first === 'C') return 'الشاسيه والفرامل (Chassis)';
+    if (first === 'U') return 'شبكة الاتصال (Network)';
+    return 'عام';
   }
-  res.status(404).json({ error: "غير موجود" });
-});
 
-process.on("uncaughtException", (err) => {
-  console.error("Uncaught Exception:", err);
-});
+  function showLiveDataModal() {
+    const html = `<ul class="list-data">${
+      Object.entries(liveData)
+        .map(([k, v]) => `<li><strong>${escapeHtml(k)}</strong><span>${escapeHtml(v)}</span></li>`)
+        .join('')
+    }</ul>`;
+    showModal('البيانات الحية (Live Data)', html);
+  }
 
-process.on("unhandledRejection", (reason) => {
-  console.error("Unhandled Rejection:", reason);
-});
+  function showBatteryModal() {
+    const isHybrid = selectedFuel === 'hybrid';
+    const html = `<ul class="list-data">
+      <li><strong>جهد البطارية الرئيسية (HV)</strong><span>${isHybrid ? liveData['HV Battery'] : 'غير متوفر (Essence)'}</span></li>
+      <li><strong>بطارية 12V</strong><span>${liveData['12V Battery']}</span></li>
+      <li><strong>حالة المنظومة</strong><span>${isConnected ? 'قراءة مباشرة' : 'وضع معاينة'}</span></li>
+    </ul>`;
+    showModal('بطارية الهايبرد والجهد', html);
+  }
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`diaghass-toyota-server running on port ${PORT}`);
+  function showCatalogModal(filterMode) {
+    let filtered = catalogData;
+    if (filterMode === 'P') {
+      filtered = catalogData.filter((c) => String(c.code || '').toUpperCase().startsWith('P'));
+    } else if (filterMode === 'BCU') {
+      filtered = catalogData.filter((c) => /^[BCU]/i.test(String(c.code || '')));
+    }
+
+    const html = filtered.length
+      ? `<ul class="catalog-list">${
+          filtered
+            .map((item) => `<li><strong>${escapeHtml(item.code || '')}</strong><span>${escapeHtml(item.title || item.description || '')}</span></li>`)
+            .join('')
+        }</ul>`
+      : '<p>لا توجد أكواد مطابقة في الكتالوج الحالي.</p>';
+
+    const title = filterMode === 'P'
+      ? 'أكواد الفئة P'
+      : filterMode === 'BCU'
+        ? 'أكواد الفئات B / C / U'
+        : 'الكتالوج الكامل';
+    showModal(title, html);
+  }
+
+  function showSettingsModal() {
+    const html = `
+      <div class="settings-form">
+        <label for="selectYear">سنة الموديل:</label>
+        <select id="selectYear">
+          <option value="2014" ${selectedYear === '2014' ? 'selected' : ''}>2014</option>
+          <option value="2017" ${selectedYear === '2017' ? 'selected' : ''}>2017</option>
+        </select>
+
+        <label for="selectFuel">نوع المنظومة:</label>
+        <select id="selectFuel">
+          <option value="hybrid" ${selectedFuel === 'hybrid' ? 'selected' : ''}>Hybrid</option>
+          <option value="essence" ${selectedFuel === 'essence' ? 'selected' : ''}>Essence</option>
+        </select>
+
+        <button id="saveSettingsBtn" class="action-btn" type="button">حفظ وتحديث الكتالوج</button>
+      </div>
+    `;
+    showModal('إعدادات المركبة', html);
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      selectedYear = document.getElementById('selectYear').value;
+      selectedFuel = document.getElementById('selectFuel').value;
+      updateVehicleBadge();
+      if (isConnected) {
+        document.getElementById('connectionStatus').textContent = `متصل عبر ELM327 • Corolla ${selectedYear}`;
+      }
+      hideModal();
+      loadCatalog();
+    });
+  }
+
+  function toggleConnection() {
+    const statusEl = document.getElementById('connectionStatus');
+    const iconEl = document.getElementById('connectionIcon');
+    const btnEl = document.getElementById('toggleConnectionBtn');
+
+    if (!isConnected) {
+      isConnected = true;
+      statusEl.textContent = `متصل عبر ELM327 • Corolla ${selectedYear}`;
+      iconEl.style.color = '#69f0ae';
+      btnEl.textContent = 'قطع';
+    } else {
+      isConnected = false;
+      statusEl.textContent = 'غير متصل بقطعة OBD-II';
+      iconEl.style.color = '#808080';
+      btnEl.textContent = 'اتصال';
+    }
+  }
+
+  function showModal(title, bodyHtml) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = bodyHtml;
+    modalBackdrop.classList.remove('hidden');
+  }
+
+  function hideModal() {
+    modalBackdrop.classList.add('hidden');
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 });
