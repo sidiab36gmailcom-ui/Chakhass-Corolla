@@ -42,20 +42,11 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .brand {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
+    .brand { display: flex; flex-direction: column; gap: 2px; }
     .brand strong { font-size: 1.05rem; }
     .brand span { font-size: 0.82rem; color: var(--muted); }
 
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     select, input, button, textarea {
       font-family: inherit;
@@ -67,30 +58,13 @@
       font-size: 0.95rem;
     }
 
-    button {
-      cursor: pointer;
-      font-weight: 600;
-      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
-    }
+    button { cursor: pointer; font-weight: 600; transition: transform 0.08s ease; }
     button:active { transform: scale(0.98); }
-    button.primary {
-      background: var(--accent);
-      color: #06121f;
-      border-color: transparent;
-    }
-    button.success {
-      background: var(--accent-2);
-      color: #05180c;
-      border-color: transparent;
-    }
+    button.primary { background: var(--accent); color: #06121f; border-color: transparent; }
+    button.success { background: var(--accent-2); color: #05180c; border-color: transparent; }
     button.ghost { background: var(--panel-2); }
 
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 20px 16px 64px;
-    }
-
+    .container { max-width: 920px; margin: 0 auto; padding: 20px 16px 64px; }
     .view { display: none; }
     .view.active { display: block; }
 
@@ -141,40 +115,102 @@
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       background: var(--panel-2);
       border: 1px solid var(--border);
-      border-right: 4px solid var(--warn);
+      border-right: 5px solid var(--warn);
       border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
       text-align: right;
     }
     .dtc-item.high, .dtc-item.critical { border-right-color: var(--danger); }
     .dtc-item.low { border-right-color: var(--accent); }
 
-    .report-box {
-      background: var(--panel);
+    .dtc-code-badge {
+      display: inline-block;
+      background: #0b111c;
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      margin-top: 14px;
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-left: 8px;
+    }
+
+    .sev-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+    .sev-tag.high, .sev-tag.critical { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .sev-tag.low { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+
+    /* تصميم التقرير الموجه للميكانيكي و PDF */
+    .report-sheet {
+      background: #ffffff;
+      color: #111827;
+      border: 1px solid #d1d5db;
+      border-radius: 14px;
+      padding: 24px;
+      margin-top: 18px;
       line-height: 1.75;
     }
-
-    .status-bar {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-
-    .row-actions {
+    .report-header {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
       display: flex;
       flex-wrap: wrap;
+      justify-content: space-between;
       gap: 8px;
-      margin-top: 12px;
     }
+    .report-header h3 { margin: 0; font-size: 1.25rem; color: #0f172a; }
+    .report-meta { font-size: 0.9rem; color: #374151; }
+
+    .report-fault {
+      border: 1px solid #cbd5e1;
+      border-right: 5px solid #d97706;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      background: #f8fafc;
+      page-break-inside: avoid;
+    }
+    .report-fault.high, .report-fault.critical { border-right-color: #dc2626; background: #fef2f2; }
+    .report-fault.low { border-right-color: #0284c7; background: #f0f9ff; }
+
+    .report-fault h4 { margin: 0 0 8px; font-size: 1.05rem; color: #0f172a; }
+    .report-fault .code-num {
+      display: inline-block;
+      background: #0f172a;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      margin-left: 6px;
+      direction: ltr;
+    }
+    .report-fault p { margin: 6px 0; font-size: 0.95rem; }
+    .report-fault ul { margin: 4px 0 8px; padding-right: 20px; font-size: 0.93rem; }
+
+    .mech-note {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: #78350f;
+    }
+
+    .status-bar { font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
     .modal-backdrop {
       position: fixed;
@@ -197,13 +233,10 @@
     }
 
     @media print {
-      .topbar, .no-print { display: none !important; }
-      body { background: #fff; color: #000; }
-      .report-box, .card, .dtc-item {
-        background: #fff;
-        color: #000;
-        border-color: #ccc;
-      }
+      .topbar, .no-print, #dtcList { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .container { max-width: 100%; padding: 0; margin: 0; }
+      .report-sheet { border: none; padding: 0; margin: 0; }
     }
   </style>
 </head>
@@ -233,22 +266,22 @@
         <div class="card clickable" onclick="goView('vehicle')">
           <div class="icon">🚗</div>
           <div class="title" id="cardVehicleTitle">اختيار المركبة</div>
-          <div class="sub" id="cardVehicleSub">Corolla 2014 / 2017</div>
+          <div class="sub">Corolla 2014 / 2017</div>
         </div>
         <div class="card clickable" onclick="goView('scan')">
           <div class="icon">🔍</div>
           <div class="title" id="cardScanTitle">فحص تلقائي</div>
-          <div class="sub" id="cardScanSub">Auto Scan (P, B, C, U)</div>
+          <div class="sub">Auto Scan (P, B, C, U)</div>
         </div>
         <div class="card clickable" onclick="goView('report')">
           <div class="icon">📄</div>
           <div class="title" id="cardReportTitle">تقرير الميكانيكي و PDF</div>
-          <div class="sub" id="cardReportSub">إرسال ومشاركة التقرير</div>
+          <div class="sub">شرح واضح بالعربية مع السبب والحل</div>
         </div>
         <div class="card clickable" onclick="openDataModal()">
           <div class="icon">⚙️</div>
           <div class="title" id="cardSettingsTitle">إعدادات البيانات والربط</div>
-          <div class="sub" id="cardSettingsSub">catalogs/toyota.json & Render</div>
+          <div class="sub">catalogs/toyota.json & Render</div>
         </div>
       </div>
     </section>
@@ -260,23 +293,23 @@
         <button type="button" class="ghost" onclick="goView('home')" id="btnBackVehicle">رجوع</button>
       </div>
       <div class="form-stack">
-        <label id="lblMake">الشركة المصنعة</label>
+        <label>الشركة المصنعة</label>
         <input id="vehMake" value="Toyota" readonly />
-        <label id="lblModel">الطراز</label>
+        <label>الطراز</label>
         <input id="vehModel" value="Corolla" readonly />
-        <label id="lblYear">سنة الصنع</label>
+        <label>سنة الصنع</label>
         <select id="vehYear">
           <option value="2014">2014</option>
           <option value="2017">2017</option>
         </select>
-        <label id="lblEngine">المحرك / الفئة</label>
+        <label>المحرك / الفئة</label>
         <select id="vehEngine">
           <option value="Essence (1.6L / 1.8L)">Essence (1.6L / 1.8L)</option>
           <option value="Hybrid">Hybrid</option>
           <option value="Diesel (D-4D)">Diesel (D-4D)</option>
         </select>
         <div class="row-actions">
-          <button type="button" class="primary" onclick="saveVehicleAndScan()" id="btnProceedScan">اعتماد والانتقال للفحص</button>
+          <button type="button" class="primary" onclick="saveVehicleAndScan()">اعتماد والانتقال للفحص</button>
         </div>
       </div>
     </section>
@@ -289,39 +322,40 @@
       </div>
       <div class="card">
         <div class="icon">⚡</div>
-        <div class="title" id="scanCardTitle">فحص شامل لأنظمة المركبة</div>
-        <div class="sub" id="scanCardSub">قراءة الأكواد المتاحة من الكتالوج المحلي أو إدخالها يدوياً</div>
+        <div class="title">فحص شامل لأنظمة المركبة</div>
+        <div class="sub">قراءة الأكواد المتاحة من الكتالوج المحلي أو إدخالها يدوياً</div>
         <div class="row-actions">
           <button type="button" class="primary" onclick="runAutoScan()" id="btnRunScan">بدء الفحص</button>
-          <button type="button" class="ghost" onclick="goView('report')" id="btnOpenReportFromScan">عرض التقرير</button>
+          <button type="button" class="ghost" onclick="goView('report')">عرض تقرير الميكانيكي</button>
         </div>
       </div>
-      <div id="scanPreview" class="report-box" style="display:none;"></div>
+      <div id="scanPreview" class="report-sheet" style="display:none; color:#111;"></div>
     </section>
 
     <!-- الأكواد والتقرير -->
     <section id="view-report" class="view">
-      <div class="section-head">
+      <div class="section-head no-print">
         <h2 id="reportHeading">الأكواد والتقرير الميكانيكي</h2>
-        <div class="row-actions no-print">
+        <div class="row-actions">
           <button type="button" class="success" onclick="window.print()" id="btnPrintPdf">تصدير / طباعة PDF</button>
           <button type="button" class="primary" onclick="shareReport()" id="btnShareReport">إرسال التقرير</button>
           <button type="button" class="ghost" onclick="goView('home')" id="btnBackReport">رجوع</button>
         </div>
       </div>
 
-      <div class="status-bar" id="catalogStatus">جاري تحميل الكتالوج...</div>
+      <div class="status-bar no-print" id="catalogStatus">جاري تحميل الكتالوج...</div>
 
-      <div id="dtcList"></div>
+      <div id="dtcList" class="no-print"></div>
 
       <div class="form-stack no-print" style="margin-top:14px;">
         <div class="row-actions" style="margin-top:0;">
-          <input id="manualCodeInput" placeholder="مثال: P0300 أو C1201 أو U0100" style="flex:1; min-width:200px;" />
+          <input id="manualCodeInput" placeholder="أدخل كود العطل (مثال: P0300 أو C1201 أو U0100)" style="flex:1; min-width:200px;" />
           <button type="button" class="primary" onclick="addManualCode()" id="btnAddCode">إضافة كود</button>
         </div>
       </div>
 
-      <div class="report-box" id="mechanicReport"></div>
+      <!-- الورقة المطبوعة للميكانيكي -->
+      <div class="report-sheet" id="mechanicReport"></div>
     </section>
   </main>
 
@@ -329,99 +363,179 @@
   <div class="modal-backdrop" id="dataModal" onclick="closeDataModal(event)">
     <div class="modal" onclick="event.stopPropagation()">
       <div class="section-head">
-        <h3 id="modalTitle" style="margin:0;">البيانات والربط</h3>
+        <h3 style="margin:0;">البيانات والربط</h3>
         <button type="button" class="ghost" onclick="closeDataModal()">✕</button>
       </div>
       <div class="form-stack">
-        <label id="lblCatalogPath">مسار ملف الكتالوج (JSON)</label>
+        <label>مسار ملف الكتالوج (JSON)</label>
         <input id="catalogPathInput" value="./catalogs/toyota.json" />
-        <label id="lblBackendUrl">رابط الخادم (اختياري — Render / Node.js)</label>
+        <label>رابط الخادم (اختياري — Render / Node.js)</label>
         <input id="backendUrlInput" placeholder="https://your-service.onrender.com" />
         <div class="row-actions">
-          <button type="button" class="primary" onclick="applyDataSettings()" id="btnSaveSettings">حفظ وإعادة التحميل</button>
-          <button type="button" class="ghost" onclick="copyReportText()" id="btnCopyText">نسخ نص التقرير</button>
+          <button type="button" class="primary" onclick="applyDataSettings()">حفظ وإعادة التحميل</button>
+          <button type="button" class="ghost" onclick="copyReportText()">نسخ نص التقرير</button>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    const FALLBACK_CODES = [
-      {
-        code: "P0300",
-        class: "P",
-        severity: "high",
-        title: "Random/Multiple Cylinder Misfire Detected",
-        symptoms: ["اهتزاز المحرك", "وميض لمبة الفحص", "ضعف العزم"],
-        check_steps: ["فحص شمعات الإشعال وملفات الاشتعال", "التحقق من ضغط الوقود وتسرب الهواء"]
+    // قاموس عربي مبسط للميكانيكي (يبقي رقم الكود كما هو ويشرح المشكلة والسبب والحل)
+    const AR_GUIDE = {
+      P0010: {
+        title: "خلل في دائرة صمام التحكم بضغط زيت التايمنغ (VVT - بنك 1)",
+        causes: ["تلف صمام زيت VVT (OCV)", "انقطاع أو تماس في أسلاك الصمام", "نقص أو اتساخ زيت المحرك"],
+        steps: ["افحص مستوى ونظافة زيت المحرك", "افحص فيشة وأسلاك الصمام", "قس مقاومة الصمام واستبدله إن كان تالفاً"]
       },
-      {
-        code: "P0420",
-        class: "P",
-        severity: "medium",
-        title: "Catalyst System Efficiency Below Threshold (Bank 1)",
-        symptoms: ["إضاءة لمبة الفحص", "ضعف كفاءة العادم"],
-        check_steps: ["فحص تسربات العادم", "مقارنة قراءات حساسات الأكسجين الأمامي والخلفي"]
+      P0012: {
+        title: "تأخر توقيت عمود الكامات عن المطلوب (بنك 1)",
+        causes: ["اتساخ زيت المحرك أو انسداد مصفاة VVT", "التصاق صمام VVT", "تمدد جنزير الصدر أو ضعف الشداد"],
+        steps: ["غيّر زيت المحرك مع تنظيف أو استبدال مصفاة VVT", "افحص عمل صمام OCV", "تحقق من علامات توقيت المحرك إذا استمر العطل"]
       },
-      {
-        code: "C1201",
-        class: "C",
-        severity: "medium",
-        title: "Engine Control System Malfunction",
-        symptoms: ["إضاءة مؤشرات VSC / TRAC مع لمبة المحرك"],
-        check_steps: ["فحص أكواد المحرك P أولاً ومعالجتها"]
+      P0016: {
+        title: "عدم تطابق توقيت حساس الكرنك مع حساس الكامات",
+        causes: ["تمدد جنزير التايمنغ", "تلف شداد الجنزير", "خطأ في تركيب الجنزير"],
+        steps: ["افحص مستوى الزيت وصوت الجنزير عند التشغيل البارد", "تحقق من مطابقة علامات التايمنغ الميكانيكية فوراً"]
       },
-      {
-        code: "U0100",
-        class: "U",
-        severity: "high",
-        title: "Lost Communication With ECM/PCM A",
-        symptoms: ["عدم التشغيل أو تعدد التحذيرات"],
-        check_steps: ["فحص فيوزات EFI والبطارية ومقاومة شبكة CAN"]
+      P0031: {
+        title: "عطل في سخان حساس الأكسجين / الهواء والوقود (الحساس الأمامي)",
+        causes: ["تلف سخان الحساس الداخلي", "احتراق فيوز A/F", "تلف أو ذوبان الأسلاك قرب العادم"],
+        steps: ["افحص فيوز السخان في علبة الفيوزات", "افحص الأسلاك قرب الإكزوز", "قس مقاومة سخان الحساس واستبدله إن لزم"]
+      },
+      P0101: {
+        title: "خلل في قراءة حساس تدفق الهواء (MAF)",
+        causes: ["اتساخ حساس الهواء", "تسرب هواء بعد الحساس", "انسداد فلتر الهواء"],
+        steps: ["افحص فلتر الهواء وخراطيم السحب من الشقوق", "نظف حساس MAF ببخاخ مخصص وأعد الاختبار"]
+      },
+      P0128: {
+        title: "حرارة المحرك أقل من المطلوب (مشكلة في الثرموستات)",
+        causes: ["الثرموستات (الترموستات) مفتوح دائماً", "نقص سائل التبريد", "خلل في حساس حرارة الماء"],
+        steps: ["افحص مستوى ماء الرديتر", "راقب ارتفاع الحرارة من البارد حتى 82–92 درجة", "استبدل الثرموستات إذا بقي المحرك بارداً"]
+      },
+      P0171: {
+        title: "خليط الوقود فقير جداً (هواء زائد أو وقود قليل — بنك 1)",
+        causes: ["تسرب هواء (فاكيوم) من الخراطيم أو جوان المانيفولد", "اتساخ حساس الهواء MAF", "ضعف طرمبة البنزين أو اتساخ البخاخات"],
+        steps: ["افحص خراطيم الهواء والفاكيوم جيداً", "نظف حساس MAF", "قس ضغط الوقود وافحص البخاخات"]
+      },
+      P0300: {
+        title: "تفتفة / عدم احتراق عشوائي في أكثر من أسطوانة",
+        causes: ["تلف البواجي (شمعات الإشعال) أو الكويلات", "تسرب هواء أو ضعف ضغط الوقود", "ضعف ضغط المحرك"],
+        steps: ["افحص البواجي والكويلات واستبدل التالف", "افحص ضغط الوقود وتسربات الهواء", "أجرِ فحص ضغط الأسطوانات إذا استمرت التفتفة"]
+      },
+      P0301: {
+        title: "عدم احتراق (تفتفة) في الأسطوانة رقم 1",
+        causes: ["تلف كويل رقم 1 أو شمعة الإشعال رقم 1", "انسداد بخاخ الوقود رقم 1"],
+        steps: ["بدّل كويل رقم 1 مع رقم 2 لمعرفة هل ينتقل العطل", "افحص بوجي وبخاخ الأسطوانة رقم 1"]
+      },
+      P0302: {
+        title: "عدم احتراق (تفتفة) في الأسطوانة رقم 2",
+        causes: ["تلف كويل رقم 2 أو شمعة الإشعال رقم 2", "انسداد بخاخ الوقود رقم 2"],
+        steps: ["بدّل كويل رقم 2 مع أسطوانة أخرى للتأكد", "افحص بوجي وبخاخ الأسطوانة رقم 2"]
+      },
+      P0335: {
+        title: "عطل في دائرة حساس عمود الكرنك (CKP)",
+        causes: ["تلف حساس الكرنك", "انقطاع أو تلف في أسلاك الحساس"],
+        steps: ["افحص فيشة وأسلاك حساس الكرنك", "افحص إشارة الحساس واستبدله إن كان تالفاً"]
+      },
+      P0420: {
+        title: "انخفاض كفاءة دبة التلوث / الكتاليزر (بنك 1)",
+        causes: ["تآكل أو انسداد دبة التلوث", "تسرب في العادم قبل حساس الأكسجين الخلفي", "تلف حساس الأكسجين الخلفي"],
+        steps: ["افحص العادم للتأكد من عدم وجود تسرب", "قارن قراءة حساس الأكسجين الأمامي والخلفي بالجهاز"]
+      },
+      P0441: {
+        title: "خلل في تدفق نظام تبخير الوقود (EVAP)",
+        causes: ["غطاء خزان الوقود غير محكم", "تلف صمام التبخير (Purge VSV)", "شق في خراطيم التبخير"],
+        steps: ["تأكد من إحكام غطاء البنزين وسلامة جلده", "افحص صمام التبخير وخراطيم النظام"]
+      },
+      P0455: {
+        title: "تسرب كبير في نظام تبخير الوقود (EVAP)",
+        causes: ["غطاء البنزين مفتوح أو تالف", "انفصال أو شق كبير في خرطوم التبخير"],
+        steps: ["افحص غطاء خزان الوقود أولاً", "افحص خراطيم التبخير تحت غطاء المحرك وأسفل السيارة"]
+      },
+      P0500: {
+        title: "عطل في حساس سرعة السيارة",
+        causes: ["خلل في حساس سرعة العجلات أو كمبيوتر ABS", "انقطاع سلك إشارة السرعة"],
+        steps: ["افحص نظام ABS بحثاً عن أعطال حساسات العجلات", "قارن سرعة الأربع عجلات على الجهاز"]
+      },
+      P0717: {
+        title: "انقطاع إشارة حساس سرعة الدخل في القير الأوتوماتيك",
+        causes: ["تلف حساس سرعة القير", "تلف في أسلاك أو فيشة القير"],
+        steps: ["افحص فيشة وأسلاك حساس سرعة القير", "استبدل الحساس إذا تأكد تلفه"]
+      },
+      P2103: {
+        title: "ارتفاع إشارة موتور البوابة / الدعسة الكهربائية",
+        causes: ["تماس كهربائي في أسلاك البوابة", "تراكم كربون كثيف يعيق البوابة", "تلف موتور البوابة"],
+        steps: ["افحص وتنظف البوابة (الثروتل)", "افحص الأسلاك بين الكمبيوتر والبوابة"]
+      },
+      P2195: {
+        title: "حساس الأكسجين الأمامي ثابت على قراءة خليط فقير",
+        causes: ["تسرب هواء في المحرك", "تلف حساس الأكسجين الأمامي", "ضعف ضغط الوقود"],
+        steps: ["افحص تسربات الهواء والعادم", "اختبر ضغط الوقود واستبدل الحساس إن ثبت تلفه"]
+      },
+      B1421: {
+        title: "خلل في حساس أشعة الشمس الخاص بالمكيف (الراكب)",
+        causes: ["طبيعي أحياناً عند الفحص في الظل أو داخل الورشة", "وجود جسم يغطي الحساس فوق الطبلون"],
+        steps: ["أعد الفحص في ضوء الشمس المباشر وتأكد أن الحساس غير مغطى"]
+      },
+      B1801: {
+        title: "انقطاع دائرة الوسادة الهوائية للسائق (Airbag)",
+        causes: ["تلف شريط الدركسون (السبرنغ كلوك / Clock Spring)", "ارتخاء فيشة الإيرباج"],
+        steps: ["افصل البطارية وانتظر 90 ثانية قبل الفحص", "تأكد إن كان البوري وأزرار المقود تعمل، فهذا يؤكد تلف شريط الدركسون"]
+      },
+      C0200: {
+        title: "عطل في حساس سرعة العجلة الأمامية اليمنى (ABS)",
+        causes: ["تلف حساس ABS الأمامي الأيمن", "قطع أو اتساخ السلك أو الترس المغناطيسي"],
+        steps: ["افحص سلك وفيشة الحساس خلف العجلة اليمنى", "قارن قراءة سرعتها بباقي العجلات"]
+      },
+      C0205: {
+        title: "عطل في حساس سرعة العجلة الأمامية اليسرى (ABS)",
+        causes: ["تلف حساس ABS الأمامي الأيسر", "قطع أو تلف السلك"],
+        steps: ["افحص سلك وفيشة الحساس خلف العجلة اليسرى", "استبدل الحساس إن كان تالفاً"]
+      },
+      C1201: {
+        title: "تنبيه: عطل مرافق في نظام المحرك (وليس عطلاً مستقلاً في ABS)",
+        causes: ["يظهر تلقائياً عندما يسجل المحرك أي كود عطل (P)"],
+        steps: ["عالج أكواد المحرك (P) أولاً، وسيختفي هذا الكود بعد المسح"]
+      },
+      C1241: {
+        title: "انخفاض أو ارتفاع غير طبيعي في جهد البطارية",
+        causes: ["ضعف البطارية 12V", "خلل في الدينمو (شحن ضعيف أو زائد)", "اتساخ أصابع البطارية"],
+        steps: ["افحص البطارية تحت الحمل", "قس شحن الدينمو أثناء التشغيل (المفترض 13.5–14.5 فولت)"]
+      },
+      U0073: {
+        title: "انقطاع في شبكة الاتصال بين كمبيوترات السيارة (CAN Bus)",
+        causes: ["تماس في أسلاك CAN", "تعطل إحدى الوحدات الكهربائية أو تسرب ماء للفيش"],
+        steps: ["افصل البطارية وقس المقاومة بين طرفي 6 و14 في فيشة OBD (المفترض حوالي 60 أوم)"]
+      },
+      U0100: {
+        title: "فقدان الاتصال بكمبيوتر المحرك (ECM)",
+        causes: ["احتراق فيوز أو ريلاي EFI الرئيسي", "ضعف التأريض (الماص) أو تلف البطارية", "خلل في أسلاك CAN"],
+        steps: ["افحص فيوزات EFI والبطارية وأسلاك الماص في حوض المحرك"]
+      },
+      U0129: {
+        title: "فقدان الاتصال بكمبيوتر الفرامل (ABS / VSC)",
+        causes: ["احتراق فيوز ABS", "رطوبة أو تآكل في فيشة جهاز ABS", "انقطاع أسلاك الاتصال"],
+        steps: ["افحص فيوزات ABS ونظافة فيشة وحدة الفرامل"]
+      },
+      U0155: {
+        title: "فقدان الاتصال بلوحة العدادات (الطبلون)",
+        causes: ["احتراق فيوز METER", "ارتخاء فيشة العدادات أو ضعف البطارية"],
+        steps: ["افحص فيوز METER وتأكد من ثبات فيش الطبلون"]
       }
+    };
+
+    const FALLBACK_CODES = [
+      { code: "P0300", class: "P", severity: "high", title: "Random/Multiple Cylinder Misfire Detected" },
+      { code: "P0420", class: "P", severity: "medium", title: "Catalyst System Efficiency Below Threshold (Bank 1)" },
+      { code: "C1201", class: "C", severity: "medium", title: "Engine Control System Malfunction" },
+      { code: "U0100", class: "U", severity: "high", title: "Lost Communication With ECM/PCM A" }
     ];
 
-    const I18N = {
-      ar: {
-        dir: "rtl",
-        appTitle: "شخّاص تويوتا كورولا — DiagHass",
-        homeHeading: "الواجهة الرئيسية",
-        cardVehicleTitle: "اختيار المركبة",
-        cardScanTitle: "فحص تلقائي",
-        cardReportTitle: "تقرير الميكانيكي و PDF",
-        cardSettingsTitle: "إعدادات البيانات والربط",
-        btnDataModal: "البيانات والربط",
-        vehicleHeading: "معلومات المركبة",
-        scanHeading: "فحص تلقائي للأكواد",
-        reportHeading: "الأكواد والتقرير الميكانيكي",
-        btnPrintPdf: "تصدير / طباعة PDF",
-        btnShareReport: "إرسال التقرير",
-        btnAddCode: "إضافة كود",
-        btnRunScan: "بدء الفحص",
-        back: "رجوع",
-        loadedFrom: (n, path) => `تم تحميل ${n} كوداً من ${path}`,
-        fallbackMsg: "تعذر تحميل ملف JSON الخارجي؛ تم تفعيل القائمة الاحتياطية المؤقتة."
-      },
-      fr: {
-        dir: "ltr",
-        appTitle: "Diagnostic Toyota Corolla — DiagHass",
-        homeHeading: "Accueil",
-        cardVehicleTitle: "Choix du véhicule",
-        cardScanTitle: "Diagnostic automatique",
-        cardReportTitle: "Rapport mécanicien & PDF",
-        cardSettingsTitle: "Données & Connexion",
-        btnDataModal: "Données",
-        vehicleHeading: "Informations véhicule",
-        scanHeading: "Auto Scan DTC",
-        reportHeading: "Codes & Rapport mécanicien",
-        btnPrintPdf: "Exporter / Imprimer PDF",
-        btnShareReport: "Envoyer le rapport",
-        btnAddCode: "Ajouter code",
-        btnRunScan: "Lancer le scan",
-        back: "Retour",
-        loadedFrom: (n, path) => `${n} codes chargés depuis ${path}`,
-        fallbackMsg: "Catalogue externe indisponible ; secours local activé."
-      }
+    const SEV_LABELS = {
+      critical: "خطير جداً — يجب التوقف والفحص فوراً",
+      high: "مرتفع — يحتاج فحصاً عاجلاً",
+      medium: "متوسط — يفضل الفحص قريباً",
+      low: "منخفض — غير خطير حالياً"
     };
 
     let state = {
@@ -436,33 +550,8 @@
 
     function setLanguage(lang) {
       state.lang = lang;
-      const t = I18N[lang] || I18N.ar;
       document.documentElement.lang = lang;
-      document.documentElement.dir = t.dir;
-
-      const map = {
-        appTitle: t.appTitle,
-        homeHeading: t.homeHeading,
-        cardVehicleTitle: t.cardVehicleTitle,
-        cardScanTitle: t.cardScanTitle,
-        cardReportTitle: t.cardReportTitle,
-        cardSettingsTitle: t.cardSettingsTitle,
-        btnDataModal: t.btnDataModal,
-        vehicleHeading: t.vehicleHeading,
-        scanHeading: t.scanHeading,
-        reportHeading: t.reportHeading,
-        btnPrintPdf: t.btnPrintPdf,
-        btnShareReport: t.btnShareReport,
-        btnAddCode: t.btnAddCode,
-        btnRunScan: t.btnRunScan,
-        btnBackVehicle: t.back,
-        btnBackScan: t.back,
-        btnBackReport: t.back
-      };
-      Object.entries(map).forEach(([id, val]) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = val;
-      });
+      document.documentElement.dir = lang === "fr" ? "ltr" : "rtl";
       renderAll();
     }
 
@@ -493,17 +582,16 @@
 
     async function loadCatalog() {
       const statusEl = document.getElementById("catalogStatus");
-      const t = I18N[state.lang] || I18N.ar;
       try {
         const res = await fetch(state.catalogPath, { cache: "no-store" });
         if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         const codes = Array.isArray(data) ? data : (data.codes || []);
         state.catalog = codes.length ? codes : FALLBACK_CODES;
-        statusEl.textContent = t.loadedFrom(state.catalog.length, state.catalogPath);
+        statusEl.textContent = `تم تحميل ${state.catalog.length} كوداً بنجاح من ${state.catalogPath}`;
       } catch (_) {
         state.catalog = FALLBACK_CODES;
-        statusEl.textContent = t.fallbackMsg;
+        statusEl.textContent = "تعذر تحميل ملف JSON الخارجي؛ تم تفعيل القائمة الاحتياطية.";
       }
       renderAll();
     }
@@ -533,35 +621,48 @@
       renderAll();
     }
 
-    function findCode(code) {
-      return state.catalog.find(item => String(item.code).toUpperCase() === code) || {
-        code,
-        class: code[0] || "P",
-        severity: "medium",
-        title: "كود غير مدرج في الكتالوج الحالي — يلزم فحص بجهاز تشخيص متخصص",
-        symptoms: ["تحقق من لوحة العدادات والقراءات الحية"],
-        check_steps: ["راجع دليل الصيانة الخاص بـ Toyota Corolla " + state.year]
+    function removeCode(code) {
+      state.detected = state.detected.filter(c => c !== code);
+      renderAll();
+    }
+
+    function resolveFault(code) {
+      const upper = String(code).toUpperCase();
+      const fromCatalog = state.catalog.find(item => String(item.code).toUpperCase() === upper) || {};
+      const ar = AR_GUIDE[upper];
+      const severity = fromCatalog.severity || "medium";
+      return {
+        code: upper,
+        severity,
+        sevLabel: SEV_LABELS[severity] || SEV_LABELS.medium,
+        title: ar ? ar.title : (fromCatalog.title || "عطل يحتاج فحصاً بجهاز تشخيص متخصص"),
+        causes: ar ? ar.causes : (fromCatalog.causes || ["راجع دليل الصيانة الخاص بـ Toyota Corolla " + state.year]),
+        steps: ar ? ar.steps : (fromCatalog.check_steps || ["فحص الفيشة والأسلاك والقراءات الحية قبل تبديل أي قطعة"])
       };
     }
 
-    function buildReportText() {
+    function buildPlainReportText() {
       const lines = [
-        `تقرير فحص — Toyota Corolla ${state.year} (${state.engine})`,
+        `تقرير فحص السيارة للميكانيكي`,
+        `المركبة: Toyota Corolla ${state.year} (${state.engine})`,
         `التاريخ: ${new Date().toISOString().slice(0, 10)}`,
-        "----------------------------------------"
+        `عدد الأعطال: ${state.detected.length}`,
+        "========================================"
       ];
-      state.detected.forEach(code => {
-        const info = findCode(code);
-        lines.push(`${info.code} | ${info.title}`);
-        lines.push(`الأعراض: ${(info.symptoms || []).join(" - ")}`);
-        lines.push(`خطوات الفحص: ${(info.check_steps || []).join(" - ")}`);
+      state.detected.forEach((code, idx) => {
+        const f = resolveFault(code);
+        lines.push(`${idx + 1}) كود العطل: ${f.code} — ${f.title}`);
+        lines.push(`   الأهمية: ${f.sevLabel}`);
+        lines.push(`   الأسباب المحتملة: ${f.causes.join("، ")}`);
+        lines.push(`   الحل وخطوات الفحص: ${f.steps.join("، ")}`);
         lines.push("");
       });
+      lines.push("ملاحظة للميكانيكي: يرجى التأكد من القراءات الحية والفيوزات والأسلاك قبل استبدال أي قطعة.");
       return lines.join("\n");
     }
 
     async function shareReport() {
-      const text = buildReportText();
+      const text = buildPlainReportText();
       if (navigator.share) {
         try {
           await navigator.share({ title: `تقرير Corolla ${state.year}`, text });
@@ -572,9 +673,8 @@
     }
 
     function copyReportText() {
-      const text = buildReportText();
-      navigator.clipboard?.writeText(text);
-      alert(state.lang === "fr" ? "Rapport copié." : "تم نسخ نص التقرير.");
+      navigator.clipboard?.writeText(buildPlainReportText());
+      alert("تم نسخ التقرير العربي الجاهز للميكانيكي.");
     }
 
     function renderAll() {
@@ -582,28 +682,63 @@
       document.getElementById("activeVehicleBadge").textContent = badge;
       document.getElementById("appSubtitle").textContent = `${badge} • P / B / C / U`;
 
+      // قائمة البطاقات على الشاشة
       const listEl = document.getElementById("dtcList");
       listEl.innerHTML = state.detected.map(code => {
-        const info = findCode(code);
+        const f = resolveFault(code);
         return `
-          <div class="dtc-item ${info.severity || "medium"}">
-            <div>
-              <strong>${info.code}</strong> — ${info.title}
-              <div class="sub">${(info.check_steps || []).slice(0, 2).join(" • ")}</div>
+          <div class="dtc-item ${f.severity}">
+            <div style="flex:1;">
+              <div>
+                <span class="dtc-code-badge">${f.code}</span>
+                <span class="sev-tag ${f.severity}">${f.sevLabel}</span>
+              </div>
+              <div style="margin-top:8px; font-weight:700;">${f.title}</div>
+              <div style="margin-top:6px; font-size:0.88rem; color:#cbd5e1;">
+                <strong>الأسباب:</strong> ${f.causes.slice(0, 2).join(" • ")}
+              </div>
+              <div style="margin-top:4px; font-size:0.88rem; color:#93c5fd;">
+                <strong>الحل المقترح:</strong> ${f.steps[0]}
+              </div>
             </div>
-            <button type="button" class="ghost" onclick="goView('report')">تفاصيل</button>
+            <button type="button" class="ghost" onclick="removeCode('${f.code}')">حذف</button>
           </div>
         `;
       }).join("");
 
+      // ورقة التقرير والـ PDF الواضحة للميكانيكي
       const reportEl = document.getElementById("mechanicReport");
+      const today = new Date().toISOString().slice(0, 10);
       reportEl.innerHTML = `
-        <strong>${badge}</strong><br/>
-        <pre style="white-space:pre-wrap; margin:10px 0 0; font-family:inherit;">${buildReportText()}</pre>
+        <div class="report-header">
+          <div>
+            <h3>تقرير فحص السيارة للميكانيكي</h3>
+            <div class="report-meta">السيارة: <strong>Toyota Corolla ${state.year}</strong> — ${state.engine}</div>
+          </div>
+          <div class="report-meta" style="text-align:left;">
+            <div>التاريخ: <strong>${today}</strong></div>
+            <div>عدد الأكواد: <strong>${state.detected.length}</strong></div>
+          </div>
+        </div>
+        ${state.detected.map((code, i) => {
+          const f = resolveFault(code);
+          return `
+            <div class="report-fault ${f.severity}">
+              <h4><span class="code-num">${f.code}</span> ${i + 1}. ${f.title}</h4>
+              <p><strong>درجة الأهمية:</strong> ${f.sevLabel}</p>
+              <p><strong>سبب المشكلة المحتمل:</strong></p>
+              <ul>${f.causes.map(c => `<li>${c}</li>`).join("")}</ul>
+              <p><strong>الحل وخطوات الفحص للميكانيكي:</strong></p>
+              <ul>${f.steps.map(s => `<li>${s}</li>`).join("")}</ul>
+            </div>
+          `;
+        }).join("")}
+        <div class="mech-note">
+          <strong>تنبيه للميكانيكي:</strong> أرقام الأكواد محفوظة كما ظهرت من جهاز الفحص لتسهيل المراجعة، ويرجى التحقق من البطارية والفيوزات والقراءات الحية قبل استبدال أي قطعة.
+        </div>
       `;
     }
 
-    setLanguage("ar");
     loadCatalog();
   </script>
 </body>
